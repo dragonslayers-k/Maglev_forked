@@ -63,7 +63,7 @@
 | Proxy + app-local WireGuard | controller and first client routing exist | 부분 | authenticated proxy coverage matrix |
 | yt-dlp/NewPipe route | NetworkRouteProvider.kt, YoutubeDownload.kt, NewPipeYoutube.kt | source integrated, CI pending | #858 contract and Kotlin call-site repair, then run |
 | Rust HTTP route | EngineHost proxy code exists | 부분 | GET/Range/redirect/egress runtime proof |
-| Subtitle API route | utils/subtitles/http.ts uses JS fetch | 미구현 | native secure route adapter; never expose proxy creds to JS |
+| Subtitle provider HTTP route | Native AppHttpRoute + MaglevEngine.fetchAppHttp now routes utils/search/http.ts text/API requests and utils/subtitles/http.ts binary requests | source integrated, CI pending | Galaxy real-egress test for text + binary providers; native active-abort handle remains open |
 | Media3 route | #702 manifest/service does not prove Media3 service | 미구현 | Media3 data source + route integration |
 | DNS profiles / Smart Connect / Site Rules | policy resolver not found | 미구현 | keep separate from WireGuard transport |
 | UA/Referer/custom headers/connection limit per host | parts exist in browser request context, persistent site rule not shown | 부분 | host-boundary matching + tests |

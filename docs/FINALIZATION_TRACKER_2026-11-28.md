@@ -452,3 +452,13 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Updated that duplicate test to assert the actual requestFor(context,...) signature, the yt-dlp metadata call in info(), and NewPipe fallback call order after yt-dlp. This matches the same V3 primary/fallback contract as test-youtube-intents and does not weaken the behavior requirement.
 - Contract tests and ABI planning passed in #862. Rust tests and ARM64 native build were in progress when reviewed; APK was skipped due JS failure. Do not promote #862.
 - Next full run on the updated test is the actual regression gate; all app source changes remain unaccepted until its Kotlin/APK stages also pass.
+
+
+## V3 P1 — routed subtitle provider HTTP integration added — 2026-11-29
+
+- Added native `AppHttpRoute` and Expo `fetchAppHttp` bridge. With app-local WireGuard OFF it explicitly returns `routed=false`; when ON it binds the authenticated loopback proxy through `NetworkRouteProvider.applyTo`. Proxy readiness/auth/network failure is an error, never a direct retry.
+- Routed both `utils/search/http.ts` (subtitle provider text/search API calls, including WebView-clearance cookies read natively) and `utils/subtitles/http.ts` (binary archive/subtitle and page-as-bytes requests). Cookies are never passed from JavaScript and are not forwarded to cross-origin redirects; response headers exclude cookies/auth/proxy credentials.
+- Added allowlisted headers, GET/POST-only methods, 512 KiB request-body cap, streamed 32 MiB response cap, 5–45 second whole-call timeout, bounded redirects and cross-origin sensitive-header stripping.
+- Extended `scripts/test-app-wireguard-isolation.js` to assert the new native route, cookie boundary, body/time limits, bridge API and no-direct-fallback semantics.
+- Added `docs/APP_HTTP_ROUTE_CONTRACT_2026-11-29.md`. This covers the subtitle text/API and binary provider clients only; Media3, Rust runtime egress proof, browser-page JS fetch and image/metadata clients remain open.
+- Build/Actions verification pending; no APK from this source commit may be considered accepted until the native compile and full workflow pass. Active cancellation is still limited to pre/post checks; a native abort handle is not implemented.

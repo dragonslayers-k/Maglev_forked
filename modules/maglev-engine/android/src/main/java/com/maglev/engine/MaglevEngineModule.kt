@@ -29,6 +29,7 @@ import com.maglev.engine.update.AppUpdater
 import com.maglev.engine.update.InstallSource
 import com.maglev.engine.update.UpdateNotices
 import com.maglev.engine.util.Json
+import com.maglev.engine.network.AppHttpRoute
 import com.maglev.engine.wireguard.WireGuardController
 import com.maglev.engine.youtube.YoutubeDownload
 import expo.modules.interfaces.permissions.PermissionsResponseListener
@@ -155,6 +156,7 @@ class MaglevEngineModule : Module() {
         defineModulePart5()
         defineModulePart6()
         defineModulePart7()
+        defineModulePart8()
     }
 
     private fun ModuleDefinitionBuilder.defineModulePart0() {
@@ -915,4 +917,22 @@ class MaglevEngineModule : Module() {
     }
 
     // endregion
+
+    private fun ModuleDefinitionBuilder.defineModulePart8() {
+        // Provider HTTP for subtitle/API text and binary downloads. Route remains fail-closed when app WireGuard is ON.
+        AsyncFunction("fetchAppHttp") { url: String, method: String, headers: Map<String, Any?>, body: String?, includeWebViewCookies: Boolean, maxBytes: Double, timeoutMs: Double, promise: Promise ->
+            val c = context
+            if (c == null) {
+                promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "Module is not attached"))
+            } else {
+                io(promise) {
+                    val safeHeaders = headers.mapNotNull { (key, value) ->
+                        if (value == null) null else key to value.toString()
+                    }.toMap()
+                    AppHttpRoute.request(c, url, method, safeHeaders, body, includeWebViewCookies, maxBytes, timeoutMs)
+                }
+            }
+        }
+    }
+
 }

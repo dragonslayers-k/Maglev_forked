@@ -4,6 +4,7 @@
  * `httpText`, no cookies, no timeout of its own (the caller's AbortSignal ends the request).
  */
 import { ProviderError, USER_AGENT, httpText } from '../search/http.ts';
+import { appRoutedHttp, type AppRouteResponseLike } from '../network/app-http.ts';
 import { isCloudflareChallenge } from '../search/challenge.ts';
 import { archiveKind, decodeSubtitleText, decodeUtf8Strict, detectFormat, hasSubtitleCues } from './payload.ts';
 import type { SubFormat, SubtitlePayload } from './types.ts';
@@ -60,15 +61,25 @@ export async function httpBytes(url: string, opts: BytesOptions): Promise<BytesR
   if (opts.contentType) headers['Content-Type'] = opts.contentType;
   if (opts.referer) headers.Referer = opts.referer;
   const max = opts.maxBytes ?? DEFAULT_MAX;
-  let res: Response;
+  let res: Response | AppRouteResponseLike;
   let bytes: Uint8Array;
   try {
-    res = await fetch(url, { method: opts.method ?? 'GET', signal: opts.signal, headers, body: opts.body, credentials: 'omit' });
+    const routed = await appRoutedHttp(url, {
+      method: opts.method ?? 'GET',
+      headers,
+      body: opts.body,
+      includeWebViewCookies: false,
+      maxBytes: max,
+      timeoutMs: 45000,
+      signal: opts.signal,
+    });
+    res = routed ?? await fetch(url, { method: opts.method ?? 'GET', signal: opts.signal, headers, body: opts.body, credentials: 'omit' });
     const declared = Number(res.headers.get('content-length'));
     if (Number.isFinite(declared) && declared > max) throw new ProviderError('parse', 'The file is too large');
     bytes = new Uint8Array(await res.arrayBuffer());
   } catch (e) {
     if (e instanceof ProviderError) throw e;
+    if (e instanceof Error && e.message.includes('RESPONSE_TOO_LARGE')) throw new ProviderError('parse', 'The file is too large');
     if (opts.signal.aborted) throw new ProviderError('cancelled', 'Cancelled');
     throw new ProviderError('network', e instanceof Error ? e.message : 'Network error');
   }

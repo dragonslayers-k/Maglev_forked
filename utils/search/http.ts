@@ -5,6 +5,7 @@
 import { hostOf, isCloudflareChallenge } from './challenge.ts';
 import { clearanceFor, dropClearance } from './clearance.ts';
 import { decodeWindows1251, isWindows1251 } from './charset.ts';
+import { appRoutedHttp, type AppRouteResponseLike } from '../network/app-http.ts';
 
 export const APP_VERSION = '0.1.0';
 export const USER_AGENT = `Maglev/${APP_VERSION} (Android)`;
@@ -42,9 +43,18 @@ export async function httpText(url: string, opts: HttpOptions): Promise<string> 
   const cleared = clearanceFor(url);
   const headers: Record<string, string> = { ...opts.headers, 'User-Agent': cleared?.userAgent ?? USER_AGENT, Accept: opts.accept };
   if (opts.contentType) headers['Content-Type'] = opts.contentType;
-  let res: Response;
+  let res: Response | AppRouteResponseLike;
   try {
-    res = await fetch(url, {
+    const routed = await appRoutedHttp(url, {
+      method: opts.method ?? 'GET',
+      headers,
+      body: opts.body,
+      includeWebViewCookies: Boolean(cleared),
+      maxBytes: 8 * 1024 * 1024,
+      timeoutMs: 25000,
+      signal: opts.signal,
+    });
+    res = routed ?? await fetch(url, {
       method: opts.method ?? 'GET',
       signal: opts.signal,
       headers,
@@ -53,6 +63,7 @@ export async function httpText(url: string, opts: HttpOptions): Promise<string> 
     });
   } catch (e) {
     if (opts.signal.aborted) throw new ProviderError('cancelled', 'Cancelled');
+    if (e instanceof Error && e.message.includes('RESPONSE_TOO_LARGE')) throw new ProviderError('parse', 'The response is too large');
     throw new ProviderError('network', e instanceof Error ? e.message : 'Network error');
   }
   const type = res.headers.get('content-type') ?? '';
