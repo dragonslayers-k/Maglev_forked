@@ -402,3 +402,13 @@ Do not continue document-only “feature progress.” Next source commits must f
 4. P2 LJ ServiceWorker/request-context observer, MPMux Live HLS recorder, bounded MSE appendBuffer bytes capture and playback-priority scheduler.
 5. P3 Smart Connect/DNS/Site Rules, complete ABP subset/filter UI, permissions and userscript sandbox.
 6. P4 Korean subtitle usability; P5 Galaxy acceptance. Do not call the app final until V3 P5 gate is met.
+
+
+## Actions #859 — TypeScript validation failure and immediate correction — 2026-11-29
+
+- Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46199546606
+- Head: 609794d3cfab7045c8183990139ef7d833906485.
+- Contract tests passed; ABI planning passed; initial Rust and ARM64 jobs were still running at the time of review. JS/typecheck failed on one new loading-overlay style at app/browser.tsx:1270:41 because this repository's React Native typings expose StyleSheet.absoluteFill, not StyleSheet.absoluteFillObject.
+- Corrected to the supported StyleSheet.absoluteFill API in the next source commit. This was introduced by the new non-black loading cue, not by the yt-dlp contract repair.
+- The #859 JS suite stopped at TypeScript compilation, so it did not establish whether the updated YouTube contract assertions passed. Keep the next full JS test result as a separate gate.
+- Do not promote #859; it is not a successful build. Continue with #860 and inspect the entire JS/typecheck + Kotlin/APK result.

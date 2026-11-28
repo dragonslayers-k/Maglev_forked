@@ -1267,7 +1267,7 @@ const makeStyles = (c: ThemeColors) =>
     },
     tabCount: { ...type.monoBold, fontSize: type.size.xs, lineHeight: 16, color: c.text },
     progress: { height: 3, overflow: 'hidden' },
-    pageLoadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+    pageLoadingOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
     pageLoadingCard: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
     pageLoadingText: { ...type.body, color: c.text },
     dialogBody: { ...type.body, color: c.textMuted },
