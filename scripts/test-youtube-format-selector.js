@@ -22,7 +22,17 @@ const checks = [
   ['selected format reconciles after provider dedupe so actions stay enabled', source.includes('if (selectedVideo && visibleVideos.some((format) => formatKey(format) === selectedVideo)) return;') && source.includes('if (selectedAudio && audioChoices.some((format) => formatKey(format) === selectedAudio)) return;') && source.includes('setSelectedVideo(first ? formatKey(first) : null);') && source.includes('setSelectedAudio(first ? formatKey(first) : null);')],
   ['selection reconciliation effects track selected keys and changing visible lists', source.includes('}, [selectedVideo, visibleVideos]);') && source.includes('}, [selectedAudio, audioChoices]);') && (source.match(/const first = visibleVideos\[0\];/g) || []).length === 1 && (source.match(/const first = audioChoices\[0\];/g) || []).length === 1],
   ['unresolved bestaudio presets retry other player clients without exceeding the selected bitrate ceiling', nativeAdapter.includes('if (audioOnly && requested == null && formatId.startsWith("bestaudio"))') && nativeAdapter.includes('for (fallbackClient in PLAYER_CLIENTS)') && nativeAdapter.includes('fallbackAudio.filter { it.abr > 0 && it.abr <= maxAudioKbps }') && nativeAdapter.includes('Audio preset resolved with fallback client=')],
-  ['yt-dlp is the primary YouTube metadata extractor and NewPipe is fallback only', nativeAdapter.includes('YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, client))') && nativeAdapter.includes('NewPipe is a secondary fallback only') && nativeAdapter.includes('newPipeFallback(context, link, sourceUrl)?.let { return it }') && !nativeAdapter.includes('val fastInfo = runCatching { NewPipeYoutube.get(app, sourceUrl) }')],
+  ['yt-dlp is the primary YouTube metadata extractor and NewPipe is fallback only', (() => {
+    const start = nativeAdapter.indexOf('fun info(');
+    const end = nativeAdapter.indexOf('fun add(');
+    const info = start >= 0 && end > start ? nativeAdapter.slice(start, end) : '';
+    const ytDlpCall = info.indexOf('YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))');
+    const newPipeCall = info.indexOf('newPipeFallback(context, link, sourceUrl)');
+    return nativeAdapter.includes('private fun requestFor(context: Context, url: String, playerClient: String)') &&
+      ytDlpCall >= 0 && newPipeCall > ytDlpCall &&
+      !nativeAdapter.includes('requestFor(sourceUrl, client)') &&
+      !nativeAdapter.includes('val fastInfo = runCatching { NewPipeYoutube.get(app, sourceUrl) }');
+  })()],
 ];
 let failed = false;
 for (const [name, ok] of checks) {
