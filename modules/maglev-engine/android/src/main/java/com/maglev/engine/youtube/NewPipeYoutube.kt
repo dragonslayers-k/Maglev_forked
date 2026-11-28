@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
- * Fast YouTube format extraction through NewPipe, following YTDLnis's NewPipe data path.
+ * Secondary YouTube extraction fallback through NewPipe, following YTDLnis's provider data path.
  * Adaptive DASH tracks are handed to Maglev's existing stream downloader and MediaMuxer.
  */
 object NewPipeYoutube {
