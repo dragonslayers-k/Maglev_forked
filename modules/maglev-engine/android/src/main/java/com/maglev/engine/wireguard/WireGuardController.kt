@@ -543,6 +543,21 @@ object WireGuardController {
     private fun browserProxyFailureSuffix(): String =
         lastBrowserProxyError?.let { "[$it]" } ?: "[WebView proxy callback was not confirmed]"
 
+    /**
+     * Returns the authenticated loopback proxy for app-owned HTTP clients.
+     * When app WireGuard is enabled, route preparation failure is thrown to callers:
+     * callers must not silently create a direct client.
+     */
+    fun clientProxyUrl(context: Context): String? {
+        if (!isEnabled(context)) return null
+        val ready = ensureBrowserProxy(context)
+        if (ready["ok"] != true) {
+            val code = ready["code"]?.toString() ?: "APP_WIREGUARD_ROUTE_NOT_READY"
+            throw IllegalStateException(code + ": " + (ready["message"]?.toString() ?: "WireGuard route unavailable"))
+        }
+        return localProxy ?: throw IllegalStateException("APP_WIREGUARD_PROXY_NOT_READY")
+    }
+
     /** Credentials are returned only for this app's loopback proxy challenge. */
     fun browserProxyCredentials(host: String, realm: String): Pair<String, String>? {
         if (!running || !browserProxyApplied || realm != "App WireGuard") return null
