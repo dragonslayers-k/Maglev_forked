@@ -421,3 +421,14 @@ Do not continue document-only “feature progress.” Next source commits must f
 - TypeScript typecheck passed; contract tests and ABI planning passed. The JS unit suite advanced through the yt-dlp intent/routing tests and format selector checks, then failed at the combined yt-dlp-primary assertion in scripts/test-youtube-intents.js. This run therefore did not reach assistant tests or APK build.
 - The combined assertion coupled the actual primary call with a source-comment phrase. Replaced it with two functional assertions: yt-dlp metadata call must exist in info(), and the NewPipe fallback call must appear after it. Separate assertions continue to check the Context-bearing request builder and both selected-format/fallback download call sites.
 - This is a test precision change, not a relaxation of extractor priority. No APK artifact from #860 is accepted. Next full run must prove the unit suite advances beyond this assertion and then compile/sign the APK.
+
+
+## Actions #861 — stale PR merge snapshot discovered; exact-head CI correction — 2026-11-29
+
+- Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46199932156
+- Branch head advertised by the run: 0f5d806d39b57b278d3fab81df2c9c2d7e912520.
+- The TypeScript step passed. The unit suite still reported the previous combined assertion message even though the branch head now contains the split, call-order assertions.
+- Checkout logs identify the actual checked-out commit as the same synthetic PR merge snapshot b8a594ea514ff44cadb5342986c68b1eac6e22ed used by #860. Its test content predates the branch head. This explains why the run executed the old assertion after the source had been updated; the failure is stale checkout evidence and does not validate commit 0f5d806.
+- Corrective CI change in this commit: every actions/checkout step in .github/workflows/ci.yml now explicitly uses github.event.pull_request.head.sha for pull_request events, falling back to github.sha for push/workflow_dispatch. This removes dependence on the stale synthetic merge SHA when validating current branch code. No production source or test requirement is weakened.
+- #861 contract tests and ABI planning passed; JS unit job failed on the stale test content; Rust/ARM64 job state is recorded from the run separately. No APK from #861 is accepted.
+- The next workflow (#862) is the first intended run to validate the actual PR head test content. If PR-head-only checkout exposes a base-merge incompatibility, add a separate merge-compatibility check rather than silently testing stale content.
