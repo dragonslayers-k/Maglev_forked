@@ -56,5 +56,6 @@ assert(appHttpRoute.includes('RESPONSE_TOO_LARGE') && appHttpRoute.includes('MAX
 assert(appHttpRoute.includes('if (!sameOrigin(currentUrl, nextUrl))') && appHttpRoute.includes('CROSS_ORIGIN_HEADERS'), 'cross-origin redirects strip site-specific request headers and never forward browser cookies');
 assert(appHttpModule.includes('AsyncFunction("fetchAppHttp")') && appHttpNativeBridge.includes("public fetchAppHttp("), 'the native route is exposed through the typed app bridge without starting the download engine');
 assert(appHttpBridge.includes('if (!result.ok) throw') && appHttpBridge.includes('if (!result.routed) return null'), 'a route failure must throw; only an explicit WireGuard-OFF result may use platform fetch');
+assert(appHttpBridge.includes("process.env.EXPO_OS !== 'android'") && appHttpBridge.includes("await import('maglev-engine')"), 'native bridge must load lazily only on Android so Node tests do not import the React Native browser entrypoint');
 assert(searchHttp.includes('appRoutedHttp(url') && subtitleHttp.includes('appRoutedHttp(url'), 'both subtitle text/API requests and binary downloads use the app route before direct fetch');
 console.log('PASS app-local WireGuard isolation and fail-closed browser contract');
