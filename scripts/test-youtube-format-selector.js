@@ -33,6 +33,16 @@ const checks = [
       !nativeAdapter.includes('requestFor(sourceUrl, client)') &&
       !nativeAdapter.includes('val fastInfo = runCatching { NewPipeYoutube.get(app, sourceUrl) }');
   })()],
+    const start = nativeAdapter.indexOf('fun info(');
+    const end = nativeAdapter.indexOf('fun add(');
+    const info = start >= 0 && end > start ? nativeAdapter.slice(start, end) : '';
+    const ytDlpCall = info.indexOf('YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))');
+    const newPipeCall = info.indexOf('newPipeFallback(context, link, sourceUrl)');
+    return nativeAdapter.includes('private fun requestFor(context: Context, url: String, playerClient: String)') &&
+      ytDlpCall >= 0 && newPipeCall > ytDlpCall &&
+      !nativeAdapter.includes('requestFor(sourceUrl, client)') &&
+      !nativeAdapter.includes('val fastInfo = runCatching { NewPipeYoutube.get(app, sourceUrl) }');
+  })()],
 ];
 let failed = false;
 for (const [name, ok] of checks) {

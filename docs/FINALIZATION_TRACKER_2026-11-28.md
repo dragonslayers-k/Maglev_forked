@@ -442,3 +442,13 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Updated that duplicate test to assert the actual requestFor(context,...) signature, the yt-dlp metadata call in info(), and NewPipe fallback call order after yt-dlp. This matches the same V3 primary/fallback contract as test-youtube-intents and does not weaken the behavior requirement.
 - Contract tests and ABI planning passed in #862. Rust tests and ARM64 native build were still in progress when reviewed; APK was skipped due JS failure. Do not promote #862.
 - Next full run on the updated test is the actual regression gate; all app source changes remain unaccepted until its Kotlin/APK stages also pass.
+
+
+## Actions #862 — exact PR-head checkout confirmed; duplicate stale selector test found — 2026-11-29
+
+- Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46200093043
+- Exact source SHA fetched by checkout: 2b4a9e14074db90d0784943454c56184f26dcc79. This confirms the CI workflow's explicit pull_request.head.sha checkout fix is working; the prior run #861 had used a stale merge snapshot.
+- TypeScript passed. test-youtube-intents.js passed, including Context-bearing yt-dlp and NewPipe route assertions. The JS unit chain then failed in a second, older duplicate assertion at scripts/test-youtube-format-selector.js:25, which still required the pre-Context requestFor(sourceUrl, client) call. It was a separate stale test, not a source regression.
+- Updated that duplicate test to assert the actual requestFor(context,...) signature, the yt-dlp metadata call in info(), and NewPipe fallback call order after yt-dlp. This matches the same V3 primary/fallback contract as test-youtube-intents and does not weaken the behavior requirement.
+- Contract tests and ABI planning passed in #862. Rust tests and ARM64 native build were in progress when reviewed; APK was skipped due JS failure. Do not promote #862.
+- Next full run on the updated test is the actual regression gate; all app source changes remain unaccepted until its Kotlin/APK stages also pass.
