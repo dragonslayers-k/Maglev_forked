@@ -372,3 +372,33 @@ Do not continue document-only “feature progress.” Next source commits must f
 - CI run #856 `46197054335` was pending when checked and points to provider code commit `e35808a`; latest comment-only commit `5a5ff2f` may trigger the next run. #849 tested the test-only fix but is not the final provider integration. Runs #850–#855 were cancelled by newer commits; do not count them as failures.
 - Acceptance boundary: this currently routes yt-dlp metadata and NewPipe extraction requests. It does not yet route all subtitle API clients, arbitrary browser page JS fetch, Media3, or every native HTTP client. It is the first incremental NetworkRouteProvider integration, not complete per-client routing. Verify Kotlin compilation, APK build, YouTube extraction with WG OFF/ON, and confirm no request bypass with WG ON.
 - Keep advancing other independent V3 P1/P2 work even if this CI run fails: fix the precise failing gate, preserve successful changes, then continue. Do not wait for a fully green end-to-end build to begin source porting.
+
+
+## Uploaded master revision reconciled + Actions #858 failure diagnosis — 2026-11-29
+
+### Authoritative document delta
+- The user's new 1,156-line file replaces the repository's earlier 995-line copy at docs/MASTER_INTEGRATED_REQUIREMENTS_GAP_ANALYSIS_PLAN_V3_2026-11-28.md. No repository-only requirement was found in the prior copy; the upload adds the two §4.4 Page Tools bullets, new §4.6 A–H Barrel live-screen benchmark, and §15.1 tests for Page Tools, settings hub, Privacy/GPC, Userscripts, filter-management UI, per-site Network Rules, and Torrent controls.
+- The revised master file is copied verbatim in this commit. The old V3 text is not treated as a different product architecture; §1–§18 remain controlling, and the new §4.6/§15.1 material is additive.
+- Added docs/BARREL_UI_BENCHMARK_ADOPTION_MATRIX_2026-11-29.md: requirement-by-requirement source path, status, adoption and acceptance mapping. It distinguishes existing UI from actual runtime behavior and keeps unimplemented tools hidden.
+
+### Actions #858 — exact result
+- Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46197084657
+- Head: 830448ce67d1f1c7a0fcabfeffdbe732da6efa4c; conclusion FAILURE.
+- Jobs: JS checks failed (141143375940); Contract tests passed (141143376147); Rust tests passed (141143376226); ABI planning passed (141143376251); ARM64 native build passed (141143396843); APK build skipped (141143866921) because JS checks failed.
+- Exact error: scripts/test-youtube-intents.js:82 expected the obsolete two-argument requestFor(sourceUrl, client) source string. The Kotlin request builder had already changed to requestFor(context, url, playerClient), and metadata extraction correctly passed app; therefore this was a stale assertion.
+- Follow-on compile defect found during failure review: the add() path still had two stale calls, requestFor(sourceUrl, playerClient) and requestFor(sourceUrl, fallbackClient), while the function now requires Context. Those call sites are corrected to pass app in this commit, and the regression test separately asserts both call paths use the authenticated route provider. This prevents a false-green JS-only repair followed by Kotlin compile failure.
+- #844 (46194805268) was SUCCESS but predates the yt-dlp-primary and route-provider changes; it does not validate them. #848 (46194910802) failed on the earlier NewPipe-first stale assertion; #849–#856 were cancelled/superseded, not test failures. #858 is the latest completed run at this audit.
+- No APK was emitted by #858. Do not ask the user to install it, and do not promote this head as validated. The next commit starts a fresh full CI run with cancel-in-progress disabled.
+
+### Additional browser first-paint diagnostics
+- Preserved WireGuard fail-closed behavior; no direct fallback was introduced.
+- Added monotonic timing events for navigation start, first main-frame interception including WG-gate state, route-gate navigation block, onPageCommitVisible, and onPageFinished. Logs contain durations and a boolean only, never URL, Cookie, Authorization, proxy username/password, or request headers.
+- Added a non-black loading cue while WebView is actually loading. This is a UX safeguard, not proof that the user's reported 2–3 second delay is fixed. Gate-blocked main-frame navigation is separately logged; proxy CONNECT/DNS/TLS timing and Galaxy retest remain open.
+
+### Next phase after this build gate
+1. Finish NetworkRouteProvider coverage: Subtitle JS fetch needs a native secure request bridge; Media3 needs an explicit routed data source; Rust range/redirect/egress needs runtime proof.
+2. Implement MediaSessionService/background audio + stable PiP lifecycle and verify actual lockscreen/BT controls.
+3. Integrate official SubDL/OpenSubtitles Korean search/download and benchmark; keep GOM/Cineaste manual/import until approved API/automation rights are verified.
+4. P2 LJ ServiceWorker/request-context observer, MPMux Live HLS recorder, bounded MSE appendBuffer bytes capture and playback-priority scheduler.
+5. P3 Smart Connect/DNS/Site Rules, complete ABP subset/filter UI, permissions and userscript sandbox.
+6. P4 Korean subtitle usability; P5 Galaxy acceptance. Do not call the app final until V3 P5 gate is met.

@@ -79,7 +79,12 @@ async function main() {
   assert.ok(youtubeAdapter.includes('maxAudioKbps') && youtubeAdapter.includes('audioFormats.filter { it.abr <= maxAudioKbps }.maxByOrNull'), 'audio bitrate presets must enforce a strict ceiling and never silently exceed the selected source bitrate');
   assert.ok(!youtubeAdapter.includes('capped.ifEmpty { audioFormats }'), 'a missing bitrate ceiling must fail visibly instead of selecting a higher bitrate');
 
-  assert.ok(youtubeAdapter.includes('YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, client))') && youtubeAdapter.includes('NewPipe is a secondary fallback only'), 'yt-dlp is the primary YouTube metadata extractor and NewPipe is secondary fallback');
+  const infoMethod = youtubeAdapter.substring(youtubeAdapter.indexOf('fun info('), youtubeAdapter.indexOf('fun add('));
+  const downloadMethod = youtubeAdapter.substring(youtubeAdapter.indexOf('fun add('), youtubeAdapter.indexOf('private fun toFormat('));
+  assert.ok(youtubeAdapter.includes('private fun requestFor(context: Context, url: String, playerClient: String)'), 'yt-dlp request builder requires application Context for per-client WireGuard routing');
+  assert.ok(infoMethod.includes('YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))') && youtubeAdapter.includes('NewPipe is a secondary fallback only'), 'yt-dlp is the primary YouTube metadata extractor and NewPipe is secondary fallback');
+  assert.ok(downloadMethod.includes('getInfo(requestFor(app, sourceUrl, playerClient))') && downloadMethod.includes('getInfo(requestFor(app, sourceUrl, fallbackClient))'), 'selected-format and fallback extraction must use the same authenticated app WireGuard route');
+  assert.ok(!downloadMethod.includes('requestFor(sourceUrl,'), 'no stale context-free yt-dlp request may bypass the route provider');
   assert.ok(youtubeAdapter.includes('getQueryParameter("maglev_ytdlp") == "1"') && youtubeAdapter.includes('link != null && !forceYtDlp'), 'on-demand format refresh must bypass NewPipe and force yt-dlp');
   assert.ok(youtubeAdapter.includes('newPipeFallback(context, link, sourceUrl)?.let { return it }') && youtubeAdapter.includes('formats.none { it["kind"] == "video" }'), 'NewPipe fallback is accepted only when both real video and audio formats exist');
   assert.ok(youtubeAdapter.includes('NewPipeYoutube.add(app, sourceUrl, formatId, audioBitrateKbps, outputContainer)'), 'NewPipe format selection and chosen audio bitrate are handled by the native adapter');

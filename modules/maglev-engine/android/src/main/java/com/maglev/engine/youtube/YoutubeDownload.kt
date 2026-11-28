@@ -20,7 +20,7 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * YouTube extraction adapter. NewPipe supplies PO-token-enabled adaptive formats; yt-dlp remains fallback.
+ * YouTube extraction adapter. yt-dlp is primary; NewPipe supplies PO-token-enabled adaptive formats as secondary fallback.
  * Direct files and DASH playlists are handed to Maglev's own transfer/stream engine.
  */
 object YoutubeDownload {
@@ -247,7 +247,7 @@ object YoutubeDownload {
         return try {
             val app = context.applicationContext
             prepareYtDlp(app)
-            var selected = YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, playerClient))
+            var selected = YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, playerClient))
             val audioOnly = outputKind == "audio"
             val maxAudioKbps = formatId.removePrefix("bestaudio").removePrefix("_").toDoubleOrNull()
             var availableFormats = selected.formats.orEmpty()
@@ -274,7 +274,7 @@ object YoutubeDownload {
                 for (fallbackClient in PLAYER_CLIENTS) {
                     if (fallbackClient == playerClient) continue
                     val fallbackInfo = runCatching {
-                        YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, fallbackClient))
+                        YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, fallbackClient))
                     }.getOrNull() ?: continue
                     val fallbackFormats = fallbackInfo.formats.orEmpty()
                     val fallbackAudio = fallbackFormats.filter { format ->

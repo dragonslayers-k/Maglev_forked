@@ -245,10 +245,160 @@ data class MediaTask(
 - 다운로드 tray 및 현재 페이지에서 감지한 미디어 후보의 상태 표시.
 - 독자 모드(Reader), 페이지 번역, 페이지 저장/오프라인 읽기, 화면 캡처/긴 페이지 캡처.
 - 사용자 검색엔진 추가 및 검색 별칭.
+- Barrel 화면에서 관찰된 페이지 도구: 번역, Reader, QR, TTS, Print/PDF, Offline Save, Add Shortcut, Start Page 설정, Add to Home, 화면 분할, 시력 보호, 미디어 알림. 각 항목은 API/권한/구현 가능성을 확인해 지원 여부를 구분.
+- 사용자 편집 가능한 Page Tools/Tool Grid, 도구 검색, 자주 쓰는 기능 pin/unpin.
 - 사이트별 다운로드 디렉터리/파일명 규칙.
 - 사이트 설정 가져오기/내보내기 및 기본값 복구.
 
 기능을 많이 넣되 브라우저 상단과 페이지 메뉴는 과밀하게 만들지 않는다. 자주 쓰는 동작은 주소창 주변의 짧은 메뉴에, 세부 옵션은 페이지 설정 시트의 그룹별 화면에 배치한다.
+
+
+## 4.6 Barrel 실제 구동 화면에서 추가로 차용할 UX/기능 (2026-11-29 영상 관찰)
+
+> 아래는 사용자가 제공한 2분 33초 화면 녹화에서 직접 관찰한 UI/설정 항목이다. 화면에 토글/메뉴가 존재한다는 증거와 실제 기능이 정상 동작한다는 증거는 구분한다. 동작 검증은 별도 APK/실기기 테스트가 필요하다.
+
+### A. 주소창·페이지 단위 빠른 도구 패널
+
+Barrel은 주소창/페이지 정보에서 열리는 도구 패널을 단순 메뉴 목록보다 넓게 구성한다. Maglev에 기능을 추가할 때 기존 `LinkMenu`/`MediaMenu`/페이지 설정 시트를 유지하면서, 자주 쓰는 기능을 한 화면에 모은 **Page Tools** 패널을 벤치마킹한다.
+
+관찰된 도구:
+
+- 페이지 찾기(Find in page)
+- 번역
+- 읽기 모드(Reader)
+- 데스크톱 사이트
+- 방문 기록
+- 새 탭 / 시크릿 탭
+- 북마크
+- Smart Connect 즉시 전환
+- 다운로드
+- QR 스캔
+- 글자 크기
+- 어둡게 보기
+- 시력 보호(화면 색/밝기 계열 기능으로 보이나 정확한 동작은 영상만으로 미확인)
+- 화면 분할
+- 저장된 페이지
+- 기록 삭제
+- 오프라인 저장
+- 이미지 다운로드
+- 파일 다운로드
+- 소리 내어 읽기(TTS)
+- 인쇄/PDF
+- 바로가기 추가
+- 시작 페이지 설정
+- 홈 화면에 추가
+- 사이트 설정
+- 요소 숨기기(페이지 요소 단위 cosmetic rule 생성 기능으로 추정)
+- 미디어 알림 토글
+
+**이식 원칙:** 모든 항목을 한 번에 주소창에 버튼으로 노출하지 않는다. 사용자 편집 가능한 Tool Grid/즐겨찾기와 검색 가능한 전체 도구 목록으로 구성하고, 핵심(Find, Download, Page Settings, Media, Smart Connect)은 우선 노출한다. 미지원 도구는 버튼만 만들지 말고 구현 전까지 숨기거나 `미지원` 상태를 명확히 한다.
+
+### B. 브라우저 설정의 정보 구조(IA)
+
+영상에서 Barrel 설정 홈은 검색 입력과 카테고리별 진입을 사용한다. 관찰된 그룹:
+
+- **다운로드:** 저장 위치, 동시 받기, 속도 제한, 예약/작업 관련
+- **브라우저:** 검색 엔진, 시작 페이지, 광고 차단, 개인정보
+- **화면:** 테마, 글자 크기, 언어, 진행/표시 관련
+- **네트워크:** Smart Connect, DNS, Proxy, 연결 규칙
+- **토렌트:** 포트, 연결 수, 시딩, 업로드 제한
+- **백업과 복원:** 설정 백업/복원, 링크/목록 등
+- **정보:** 버전, 라이선스, 개인정보/문의
+
+Maglev 설정도 검색 가능한 설정 허브와 그룹 구조를 유지한다. 같은 설정이 여러 화면에 중복되지 않도록 설정 항목별 단일 소유 화면을 정의하고, Browser/Page Settings에서 관련 상세 설정으로 바로 이동하는 deep link를 제공한다.
+
+### C. 광고 차단 화면의 구체적인 분류와 관리 방식
+
+Barrel 화면은 최소 다음 탭을 분리한다: `필터 목록 / 사용자 규칙 / 허용한 사이트 / 숨긴 요소`. 필터 목록 안에서도 차단 유형과 목록별 ON/OFF를 분류한다. 영상에서 확인된 목록 이름(설치/버전/실제 규칙 수는 미확인):
+
+- AdGuard Mobile Ads filter
+- Peter Lowe’s Ad and tracking server list
+- OISD small / OISD big
+- EasyPrivacy
+- uBlock filters – Privacy
+- AdGuard Tracking Protection filter
+- uBlock filters – Badware risks
+- uBlock filters – Unbreak
+- uBlock filters – Quick fixes
+- Annoyances/성가신 요소 계열 목록(영상에서 일부 목록명이 화면 하단에 보이나 정확한 이름은 판독 제한)
+
+차용할 UI/기능:
+
+1. 목록별 토글, 업데이트/갱신 상태, 목록 설명, 적용 결과/오탐 영향 안내.
+2. 사용자 규칙 편집/추가/붙여넣기와 파일 import/export. 규칙 문법·지원 범위를 표시하고 parser validation 후 적용.
+3. 허용 사이트를 별도 관리(사이트 추가, 현재 사이트 허용, wildcard/subdomain 범위 설명, allowlist와 blocklist 우선순위 표시).
+4. 숨긴 요소를 별도 탭에서 사이트·selector 단위로 확인/삭제/일시 중지. 요소 숨김과 네트워크 차단은 다른 기능으로 표시.
+5. 목록 프리셋/검색/필터(광고, 추적, 악성, 성가심, 사이트 파손 방지)를 제공.
+6. 목록별 업데이트/오류/규칙 수/마지막 업데이트를 표시하되 실제 지원하지 않는 문법은 지원한다고 표시하지 않는다.
+
+**Barrel 화면은 필터 UI의 벤치마크이며, 영상만으로 ABP/uBO 전체 문법이나 목록의 실제 차단 품질을 입증하지 않는다.** 기존 §5의 필터 엔진/parser/오탐 처리 요구사항은 그대로 유지하고 이 화면 구성을 UI 요구사항으로 추가한다.
+
+### D. 개인정보·사이트 권한 화면
+
+영상에서 관찰된 개인정보 항목:
+
+- 방문 기록/쿠키/캐시 등 인터넷 사용 기록 삭제
+- 제3자 쿠키 차단
+- 추적 거부 신호(GPC) 보내기
+- 사이트 권한 목록(위치·카메라·마이크 등) 및 사이트별 허용/차단 상태
+
+기존 §4.2 및 §4.3의 권한/쿠키 요구사항을 유지하고, Browser Privacy 전용 화면을 추가한다. GPC는 단순 UI toggle이 아니라 실제 요청/페이지 정책에서 신호를 보내는지 검증하고, 제3자 쿠키 차단은 WebView CookieManager 설정과 사이트별 override가 일치하는지 테스트한다.
+
+### E. Browser Settings 세부 화면에서 확인된 옵션
+
+영상에서 확인된 Browser 설정 항목:
+
+- 영상 감지 ON/OFF
+- 데스크톱 사이트
+- 자동 번역
+- 웹 페이지 글자 크기
+- 웹 페이지 어둡게(페이지/앱 테마와 구분)
+- 확대 허용
+- 오래된 탭 자동 닫기(기간/기준 설정)
+- 백그라운드에서 소리 계속 재생
+- 사용자 스크립트: 전체 활성/비활성, 코드 붙여넣기, 파일 import, 설치 목록/설명
+
+Maglev는 영상 감지 설정을 실제 detector pipeline과 연결한다. 자동 번역은 지원 가능한 translation provider/OS API와 개인정보 처리 방침을 확정한 뒤 제공한다. Userscript는 sandbox, 권한, site scope, version, disable/remove, 파일 검사, 위험 경고를 포함한 관리자를 구현한다. 단순 JavaScript 실행창을 제공하지 않는다.
+
+### F. Network 화면에서 추가 확인된 흐름
+
+Barrel 설정은 `네트워크` 홈 → `프록시 및 사이트별 설정` 상세로 이어진다. 화면에서 확인된 항목:
+
+- DNS 서버: 자동(기기 기본값) 및 설명
+- Smart Connect: 자동(막힌 사이트) 상태 선택 및 설명
+- Proxy 사용 ON/OFF
+- 사이트별 설정 추가 버튼
+- 별도 User-Agent 직접 지정(고급)
+- 사이트별 연결 수 제한, Referer/페이지 주소, Proxy 사용 여부 등의 설정 설명
+
+이 화면 구성과 site rule 생성 UX를 Maglev에 차용한다. 실제 Barrel의 routing 알고리즘/Smart Connect가 어떤 조건으로 alternate route를 선택하는지는 UI 영상으로 증명되지 않으므로, 기존 §6의 정책 엔진·실패 분류·route fail-closed 설계가 구현 기준이다.
+
+### G. Torrent 설정 화면에서 확인된 추가 항목
+
+영상에서 관찰된 Torrent 설정:
+
+- 자동 선택(네트워크에 따라 연결 방식 선택)
+- 최대 연결 수(화면 설명상 200개 기본으로 보임; 실제 기본값/제한은 버전·설정에 따라 달라질 수 있어 확정하지 않음)
+- 다운로드 완료 후에도 계속 시딩
+- 업로드 속도 제한
+- Proxy 사용 여부
+- 웹 주소에서 tracker 목록 가져오기
+- IP 주소 차단 목록
+- 고급 설정 접기/펼치기
+
+Maglev에 이미 있는 torrent controls를 보존하고, tracker list import, IP filter, post-download seeding, network mode selector가 실제 엔진과 연결되어 있는지 기능별 audit/test를 추가한다. UI만 차용하고 존재하지 않는 기능을 완료로 표시하지 않는다.
+
+### H. Barrel 영상에서 직접 확인하지 못한 항목
+
+- 실제 PiP 전환·PiP controls·Android 미디어 세션 동작
+- 실제 백그라운드 재생 중 앱 종료/화면 잠금/이어폰 버튼 동작
+- Smart Connect의 성공/실패 fallback과 실제 egress 변경
+- 사용자 규칙/요소 숨김의 filter parser 수준 및 사이트 호환성
+- 자동 번역 실제 provider/품질
+- userscript sandbox 및 권한 경계
+- 토렌트 실제 seeding/network behavior
+
+따라서 이 영상은 UI/IA/기능 발견 자료이며 기능 작동 증거는 아니다. 위 항목은 기존 acceptance tests에 별도 실기기 시나리오로 추가한다.
 
 ## 4.5 Browser의 현재 기술적 한계와 수정점
 
@@ -720,6 +870,8 @@ Navigation + Frame identity
 
 # 12. Barrel 1.1.2 다운로드 엔진 분석자료 반영
 
+**자료 분리:** 기존 Barrel APK/다운로드 정적 분석 자료는 엔진 동작·resume/split/HLS/DASH 근거로 사용한다. 2026-11-29 사용자 제공 실구동 화면 녹화는 브라우저 도구/설정 IA/광고필터 UI/Privacy/Network/Site Rules/Torrent 설정의 UX benchmark로 §4.6에 추가했다. UI 화면은 내부 동작 증거로 대체하지 않는다.
+
 Barrel 다운로드 분석서는 Smart Connect 문서와 별개다. 다음 두 원본을 모두 통합 기준에 포함해야 한다.
 
 1. `Barrel_1.1.2_APK_심층분석_다운로드기능_이식설계서.md` (중복 파일명 버전 포함, APK static analysis)
@@ -864,6 +1016,15 @@ Barrel 다운로드 분석서는 Smart Connect 문서와 별개다. 다음 두 �
 # 15. 반드시 작성할 테스트 세트
 
 ## 15.1 Browser & Site Settings
+
+**Barrel UI benchmark 추가 테스트:** Page Tools 목록/검색/편집, Find/Translate/Reader/Desktop/History/Incognito/Bookmark/Smart Connect/Download/QR/Text Size/Dark/Screen Split/Saved Page/History Clear/Offline Save/Image & File Download/TTS/PDF/Shortcut/Home Screen/Site Settings/Hide Element/Media Notification. 구현하지 않은 항목은 노출 금지 또는 명확한 미지원 표시.
+
+- Browser Settings hub: 검색, 카테고리 deep link, 설정값 유지/복원.
+- Privacy: third-party cookie, GPC, site permission, browsing data deletion.
+- Userscript: global enable, paste/import, site scope, sandbox/permission, disable/remove.
+- Adblock UI: filter lists/user rules/allowlist/hidden elements 분리, rule validation, 업데이트 실패 rollback, site break recovery.
+- Network site rules: DNS/Smart Connect/Proxy/User-Agent/Referer/custom headers/connection limit host boundary match.
+- Torrent settings: tracker import, IP filter, seeding after completion, upload cap, proxy route.
 
 - global defaults, per-site override, inheritance, reset-to-default.
 - exact host/subdomain/wildcard boundary and spoofed suffix cases.

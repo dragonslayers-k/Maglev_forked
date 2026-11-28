@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.util.Log
 import android.net.http.SslError
 import android.os.Build
 import android.os.Handler
@@ -119,6 +120,9 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
     private var privateMode = false
     private var pendingUrl: String? = null
     private var requestedUrl: String? = null
+    // Monotonic navigation timings; log only durations and route state, never URL/headers/cookies.
+    @Volatile private var pageNavigationStartedAtMs: Long = 0L
+    @Volatile private var pageMainRequestLogged: Boolean = false
 
     // 24.10. Main thread only.
     @Volatile private var active = true
@@ -1211,7 +1215,15 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
             if (scheme != "http" && scheme != "https") return null
             // If app-local WireGuard is enabled but WebView has not confirmed the proxy route,
             // block at the native request boundary rather than allowing a direct-network escape.
-            if (WireGuardController.shouldBlockBrowserTraffic(context)) {
+            val routeBlocked = WireGuardController.shouldBlockBrowserTraffic(context)
+            if (request.isForMainFrame) {
+                val startedAt = pageNavigationStartedAtMs
+                if (startedAt > 0L && !pageMainRequestLogged) {
+                    pageMainRequestLogged = true
+                    Log.i("MaglevBrowserTiming", "main_frame_request_after_start_ms=${SystemClock.elapsedRealtime() - startedAt},wg_route_blocked=$routeBlocked")
+                }
+            }
+            if (routeBlocked) {
                 blockedPage.incrementAndGet()
                 blockedTotal.incrementAndGet()
                 scheduleFlush()
@@ -1242,6 +1254,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
             val uri = request.url ?: return true
             val scheme = uri.scheme?.lowercase()
             if ((scheme == "http" || scheme == "https") && WireGuardController.shouldBlockBrowserTraffic(context)) {
+                if (request.isForMainFrame) Log.i("MaglevBrowserTiming", "main_frame_navigation_blocked_by_wg_gate=1")
                 blockedPage.incrementAndGet()
                 blockedTotal.incrementAndGet()
                 scheduleFlush()
@@ -1336,6 +1349,9 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
             if (destroyed) return
             pageHost = url?.let { Uri.parse(it).host?.lowercase() }
             docUrl = url
+            pageNavigationStartedAtMs = SystemClock.elapsedRealtime()
+            pageMainRequestLogged = false
+            Log.i("MaglevBrowserTiming", "navigation_started")
             // A new top-level load starts a new document; a server redirect hop continues the current load.
             if (!redirectInFlight) loadedOnce = false
             if (!redirectInFlight) {
@@ -1357,6 +1373,10 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
 
         override fun onPageCommitVisible(view: WebView, url: String?) {
             if (destroyed) return
+            val navigationStartedAt = pageNavigationStartedAtMs
+            if (navigationStartedAt > 0L) {
+                Log.i("MaglevBrowserTiming", "commit_visible_after_start_ms=${SystemClock.elapsedRealtime() - navigationStartedAt}")
+            }
             if (HttpsFirst.sameHost(upgrade?.host, url)) {
                 upgrade = null
                 mainHandler.removeCallbacks(upgradeTimeout) // NATIVE_CONTRACT 39.2 B3: committed in time
@@ -1367,6 +1387,10 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
 
         override fun onPageFinished(view: WebView, url: String?) {
             if (destroyed) return
+            val navigationStartedAt = pageNavigationStartedAtMs
+            if (navigationStartedAt > 0L) {
+                Log.i("MaglevBrowserTiming", "page_finished_after_start_ms=${SystemClock.elapsedRealtime() - navigationStartedAt}")
+            }
             loading = false
             progress = 100
             loadedOnce = true

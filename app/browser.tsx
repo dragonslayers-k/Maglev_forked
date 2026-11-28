@@ -1044,6 +1044,13 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
             <Text style={styles.hintText}>{foundHintText(found.length)}</Text>
           </View>
         ) : null}
+        {loading && !pipCompact ? (
+          <View pointerEvents="none" style={styles.pageLoadingOverlay}>
+            <View style={styles.pageLoadingCard}>
+              <Text style={styles.pageLoadingText}>페이지를 안전하게 연결하는 중…</Text>
+            </View>
+          </View>
+        ) : null}
       </View>
 
       <FoundTray visible={trayOpen} items={found} userAgent={page?.userAgent ?? ''} onRemove={removeOne} onClear={clearAll} transfers={transfers} onOpenTransfer={openTransfer} onScanAgain={scanAgain} onDownloadSelected={(items) => { setTrayOpen(false); setBatchItems(items); }} undo={undo} onUndo={undoDismiss} onClose={() => setTrayOpen(false)} onPick={pickFile} onPickStream={(item) => { setTrayOpen(false); setStreamItem(item); }} />
@@ -1260,6 +1267,9 @@ const makeStyles = (c: ThemeColors) =>
     },
     tabCount: { ...type.monoBold, fontSize: type.size.xs, lineHeight: 16, color: c.text },
     progress: { height: 3, overflow: 'hidden' },
+    pageLoadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+    pageLoadingCard: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface },
+    pageLoadingText: { ...type.body, color: c.text },
     dialogBody: { ...type.body, color: c.textMuted },
     body: { flex: 1 },
     web: { flex: 1 },
