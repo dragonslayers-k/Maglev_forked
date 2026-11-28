@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets
  * This is app-scoped routing, not Android's system VPN.
  */
 object NetworkRouteProvider {
-    private data class AppProxy(val proxy: Proxy, val username: String, val password: String)
+    private data class AppProxy(val proxy: Proxy, val username: String, val password: String, val url: String)
 
     private fun appProxy(context: Context): AppProxy? {
         val raw = try {
@@ -47,6 +47,7 @@ object NetworkRouteProvider {
             Proxy(Proxy.Type.HTTP, InetSocketAddress(uri.host, uri.port)),
             username,
             password,
+            raw,
         )
     }
 
@@ -72,11 +73,7 @@ object NetworkRouteProvider {
 
     /** Proxy argument for yt-dlp's own HTTP stack; null only when app WireGuard is OFF. */
     @JvmStatic
-    fun ytDlpProxy(context: Context): String? = appProxy(context)?.let {
-        val address = (it.proxy.address as? InetSocketAddress)
-            ?: throw IOException("App WireGuard proxy address is unavailable")
+    fun ytDlpProxy(context: Context): String? =
         // The loopback proxy URI includes its generated credentials. Do not log or persist it.
-        WireGuardController.clientProxyUrl(context.applicationContext)
-            ?: throw IOException("App WireGuard proxy disappeared while preparing yt-dlp")
-    }
+        appProxy(context)?.url
 }
