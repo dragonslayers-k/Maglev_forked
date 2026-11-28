@@ -14,6 +14,7 @@ const proxy = read('native/wireguard/proxy.go');
 const jni = read('native/wireguard/cmd/jni/jni.c');
 const netstack = read('native/wireguard/netstack/tun.go');
 const appHttpRoute = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/network/AppHttpRoute.kt');
+const networkProvider = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/network/NetworkRouteProvider.kt');
 const appHttpBridge = read('utils/network/app-http.ts');
 const appHttpModule = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt');
 const appHttpNativeBridge = read('modules/maglev-engine/src/MaglevNativeBridge.ts');
@@ -47,7 +48,7 @@ assert(go.includes('"app.morphe/wireguard/netstack"') && netstack.includes('noti
 assert(netstack.includes('case <-tun.done:') && !netstack.includes('close(tun.incomingPacket)'), 'netstack close must wake blocked readers without closing the channel used by WriteNotify');
 assert(jni.includes('Negative return codes are part of NativeTunnel.start') && !jni.includes('if (result == -1)'), 'JNI must preserve profile, duplicate-engine and endpoint-DNS error codes for Kotlin');
 
-assert(appHttpRoute.includes('WireGuardController.isEnabled(appContext)') && appHttpRoute.includes('NetworkRouteProvider.applyTo') && appHttpRoute.includes('"routed" to false'), 'provider HTTP must route through the authenticated app proxy only while app-local WireGuard is enabled');
+assert(appHttpRoute.includes('NetworkRouteProvider.applyToIfEnabled(clientBuilder, appContext)') && appHttpRoute.includes('"routed" to false') && networkProvider.includes('fun applyToIfEnabled(') && networkProvider.includes('val route = appProxy(context) ?: return false'), 'provider HTTP must return routed=false only when the authenticated app-local WireGuard route is explicitly OFF');
 const requestAllowlist = appHttpRoute.match(/REQUEST_HEADERS = setOf\(([\s\S]*?)\)/)?.[1] ?? '';
 assert(!/authorization|proxy-authorization|cookie/i.test(requestAllowlist), 'provider JavaScript cannot inject Cookie or authentication/proxy credentials into the native route');
 assert(appHttpRoute.includes('CookieManager.getInstance().getCookie') && appHttpRoute.includes('sameOrigin(initialUrl, currentUrl)'), 'WebView clearance cookies are read natively and constrained to the originally cleared origin');

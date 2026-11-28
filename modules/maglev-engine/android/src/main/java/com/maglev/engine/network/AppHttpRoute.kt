@@ -59,10 +59,6 @@ object AppHttpRoute {
         timeoutMs: Double,
     ): Map<String, Any?> {
         val appContext = context.applicationContext
-        if (!WireGuardController.isEnabled(appContext)) {
-            return linkedMapOf("ok" to true, "routed" to false)
-        }
-
         val initialUrl = url.toHttpUrlOrNull() ?: throw IOException("Only valid HTTP(S) URLs are supported")
         if (initialUrl.username.isNotEmpty() || initialUrl.password.isNotEmpty()) {
             throw IOException("URL credentials are not allowed")
@@ -92,16 +88,18 @@ object AppHttpRoute {
 
         val responseLimit = maxBytes.toLong().coerceIn(1L, MAX_RESPONSE_BYTES.toLong())
         val timeout = timeoutMs.toLong().coerceIn(5_000L, 45_000L)
-        val client = NetworkRouteProvider.applyTo(
-            OkHttpClient.Builder()
-                .connectTimeout(timeout, TimeUnit.MILLISECONDS)
-                .readTimeout(timeout, TimeUnit.MILLISECONDS)
-                .writeTimeout(timeout, TimeUnit.MILLISECONDS)
-                .callTimeout(timeout, TimeUnit.MILLISECONDS)
-                .followRedirects(false)
-                .followSslRedirects(false),
-            appContext,
-        ).build()
+        val clientBuilder = OkHttpClient.Builder()
+            .connectTimeout(timeout, TimeUnit.MILLISECONDS)
+            .readTimeout(timeout, TimeUnit.MILLISECONDS)
+            .writeTimeout(timeout, TimeUnit.MILLISECONDS)
+            .callTimeout(timeout, TimeUnit.MILLISECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+        // clientProxyUrl is authoritative: null means WireGuard OFF; an enabled-but-unready route throws.
+        if (!NetworkRouteProvider.applyToIfEnabled(clientBuilder, appContext)) {
+            return linkedMapOf("ok" to true, "routed" to false)
+        }
+        val client = clientBuilder.build()
 
         var response: Response? = null
         try {

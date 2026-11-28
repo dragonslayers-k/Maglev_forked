@@ -57,10 +57,13 @@ object NetworkRouteProvider {
         throw IOException("Invalid proxy credential encoding", e)
     }
 
-    /** Configure a dedicated OkHttp client; never share this builder with unrelated clients. */
+    /**
+     * Configure a dedicated OkHttp client; returns false only when app-local WireGuard is OFF.
+     * Any enabled-but-unready route throws so callers cannot silently switch to direct networking.
+     */
     @JvmStatic
-    fun applyTo(builder: OkHttpClient.Builder, context: Context): OkHttpClient.Builder {
-        val route = appProxy(context) ?: return builder
+    fun applyToIfEnabled(builder: OkHttpClient.Builder, context: Context): Boolean {
+        val route = appProxy(context) ?: return false
         builder.proxy(route.proxy)
         builder.proxyAuthenticator(Authenticator { _, response ->
             if (response.request.header("Proxy-Authorization") != null) return@Authenticator null
@@ -68,6 +71,13 @@ object NetworkRouteProvider {
                 .header("Proxy-Authorization", Credentials.basic(route.username, route.password, StandardCharsets.UTF_8))
                 .build()
         })
+        return true
+    }
+
+    /** Configure a dedicated OkHttp client while retaining the legacy builder-returning contract. */
+    @JvmStatic
+    fun applyTo(builder: OkHttpClient.Builder, context: Context): OkHttpClient.Builder {
+        applyToIfEnabled(builder, context)
         return builder
     }
 

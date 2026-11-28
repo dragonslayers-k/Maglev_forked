@@ -462,3 +462,11 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Extended `scripts/test-app-wireguard-isolation.js` to assert the new native route, cookie boundary, body/time limits, bridge API and no-direct-fallback semantics.
 - Added `docs/APP_HTTP_ROUTE_CONTRACT_2026-11-29.md`. This covers the subtitle text/API and binary provider clients only; Media3, Rust runtime egress proof, browser-page JS fetch and image/metadata clients remain open.
 - Build/Actions verification pending; no APK from this source commit may be considered accepted until the native compile and full workflow pass. Active cancellation is still limited to pre/post checks; a native abort handle is not implemented.
+
+
+## V3 P1 — AppHttpRoute fail-closed state probe hardened — 2026-11-29
+
+- Follow-up review caught that `WireGuardController.isEnabled()` is the persisted toggle state, while browser route readiness is tracked separately. Using toggle state alone could report `routed=false` while WireGuard is ON but its proxy is not ready, permitting an unintended platform fetch.
+- Added `NetworkRouteProvider.applyToIfEnabled(builder, context)`: its only false return comes from `clientProxyUrl()` returning null for WireGuard OFF. If the tunnel is enabled but proxy startup/auth/loopback readiness fails, it throws. Existing `applyTo()` delegates to the new method so prior callers retain behavior.
+- `AppHttpRoute.request()` now creates the OkHttp builder, asks `applyToIfEnabled`, and only returns `routed=false` for the explicit OFF result. The direct-fetch path therefore cannot be activated by an enabled-but-not-ready state.
+- Updated `scripts/test-app-wireguard-isolation.js` and the route contract to enforce this distinction. This fix supersedes the initial implementation description in the prior tracker entry. CI pending.
