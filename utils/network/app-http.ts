@@ -1,5 +1,3 @@
-import { maglevEngine } from 'maglev-engine';
-
 export interface AppRouteResponseLike {
   status: number;
   ok: boolean;
@@ -45,11 +43,16 @@ function decodeBase64(value: string): Uint8Array {
 }
 
 /**
- * Returns null only when the native route reports WireGuard OFF. Any missing capability, route readiness,
- * authentication, timeout or transport error throws; callers must not fall back to direct fetch in those cases.
+ * Returns null outside Android (the app-local userspace WireGuard transport is Android-only) or when the
+ * native Android route explicitly reports WireGuard OFF. On Android, bridge loading/capability/readiness,
+ * authentication, timeout or transport failures throw; callers must not fall back to direct fetch.
  */
 export async function appRoutedHttp(url: string, options: AppRouteRequestOptions): Promise<AppRouteResponseLike | null> {
   if (options.signal?.aborted) throw new Error('Request cancelled');
+  // Keep the native module out of pure Node/web test runtimes. On Android, EXPO_OS is inlined by Expo/Metro.
+  // Importing the package lazily also avoids eagerly loading its React Native .tsx browser export in Node.
+  if (process.env.EXPO_OS !== 'android') return null;
+  const { maglevEngine } = await import('maglev-engine');
   const result = await maglevEngine.fetchAppHttp(url, {
     method: options.method ?? 'GET',
     headers: options.headers ?? {},
