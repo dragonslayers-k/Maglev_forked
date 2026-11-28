@@ -53,7 +53,7 @@ object YoutubeDownload {
     }
 
     /** NewPipe is a secondary fallback only; it must return both media kinds to be useful. */
-    private fun newPipeFallback(context: Context, link: YouTubeUrl.Link, sourceUrl: String): Map<String, Any?>? {
+    private fun newPipeFallback(context: Context, link: YouTubeUrl.VideoLink, sourceUrl: String): Map<String, Any?>? {
         val info = runCatching { NewPipeYoutube.get(context.applicationContext, sourceUrl) }.getOrNull() ?: return null
         val formats = NewPipeYoutube.formats(info)
         if (formats.none { it["kind"] == "video" } || formats.none { it["kind"] == "audio" }) return null
