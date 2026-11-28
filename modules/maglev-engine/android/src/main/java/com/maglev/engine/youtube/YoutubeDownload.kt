@@ -52,6 +52,23 @@ object YoutubeDownload {
         }.onFailure { Log.w(TAG, "Unable to reset missing bundled FFmpeg path", it) }
     }
 
+    /** NewPipe is a secondary fallback only; it must return both media kinds to be useful. */
+    private fun newPipeFallback(context: Context, link: YouTubeUrl.Link, sourceUrl: String): Map<String, Any?>? {
+        val info = runCatching { NewPipeYoutube.get(context.applicationContext, sourceUrl) }.getOrNull() ?: return null
+        val formats = NewPipeYoutube.formats(info)
+        if (formats.none { it["kind"] == "video" } || formats.none { it["kind"] == "audio" }) return null
+        return linkedMapOf(
+            "ok" to true,
+            "videoId" to link.videoId,
+            "title" to info.name,
+            "uploader" to info.uploaderName,
+            "extractor" to "NewPipe",
+            "duration" to info.duration,
+            "thumbnail" to ("https://i.ytimg.com/vi/" + link.videoId + "/hqdefault.jpg"),
+            "formats" to formats,
+        )
+    }
+
     private fun currentYtDlpVersion(context: Context): String =
         runCatching { YoutubeDL.getInstance().versionName(context.applicationContext) }
             .getOrNull()
@@ -115,24 +132,8 @@ object YoutubeDownload {
         val clients = if (link != null) PLAYER_CLIENTS else listOf("generic")
         return try {
             val app = context.applicationContext
-            if (link != null && !forceYtDlp) {
-                val fastInfo = runCatching { NewPipeYoutube.get(app, sourceUrl) }.getOrNull()
-                if (fastInfo != null) {
-                    val fastFormats = NewPipeYoutube.formats(fastInfo)
-                    if (fastFormats.any { it["kind"] == "video" } && fastFormats.any { it["kind"] == "audio" }) {
-                        return linkedMapOf(
-                            "ok" to true,
-                            "videoId" to link.videoId,
-                            "title" to fastInfo.name,
-                            "uploader" to fastInfo.uploaderName,
-                            "extractor" to "NewPipe",
-                            "duration" to fastInfo.duration,
-                            "thumbnail" to ("https://i.ytimg.com/vi/" + link.videoId + "/hqdefault.jpg"),
-                            "formats" to fastFormats,
-                        )
-                    }
-                }
-            }
+            // yt-dlp is the primary extractor per V3. NewPipe is attempted only if it fails or
+            // cannot expose a usable audio/video format set, unless maglev_ytdlp=1 forces it.
             prepareYtDlp(app)
             var metadata: VideoInfo? = null
             var lastError: Exception? = null
@@ -184,6 +185,9 @@ object YoutubeDownload {
                 .sortedByDescending { (it["abr"] as? Number)?.toInt() ?: 0 }
             val choices = videoFormats + audioFormats
             if (choices.isEmpty()) {
+                if (link != null && !forceYtDlp) {
+                    newPipeFallback(context, link, sourceUrl)?.let { return it }
+                }
                 return Json.failure(
                     "YTDLP_NO_FORMAT",
                     "지원 가능한 형식을 찾지 못했습니다. 로그인·세션·사이트 추출기·보호 상태 또는 런타임 요구를 확인하세요.",
@@ -201,6 +205,9 @@ object YoutubeDownload {
             )
         } catch (e: Throwable) {
             rethrowFatal(e)
+            if (link != null && !forceYtDlp) {
+                newPipeFallback(context, link, sourceUrl)?.let { return it }
+            }
             val diagnostic = safeDiagnostic(e)
             val version = currentYtDlpVersion(context)
             Log.e(TAG, "yt-dlp metadata extraction failed (yt-dlp=" + version + "): " + diagnostic, e)
