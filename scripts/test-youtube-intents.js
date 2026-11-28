@@ -82,7 +82,10 @@ async function main() {
   const infoMethod = youtubeAdapter.substring(youtubeAdapter.indexOf('fun info('), youtubeAdapter.indexOf('fun add('));
   const downloadMethod = youtubeAdapter.substring(youtubeAdapter.indexOf('fun add('), youtubeAdapter.indexOf('private fun toFormat('));
   assert.ok(youtubeAdapter.includes('private fun requestFor(context: Context, url: String, playerClient: String)'), 'yt-dlp request builder requires application Context for per-client WireGuard routing');
-  assert.ok(infoMethod.includes('YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))') && youtubeAdapter.includes('NewPipe is a secondary fallback only'), 'yt-dlp is the primary YouTube metadata extractor and NewPipe is secondary fallback');
+  const ytDlpMetadataCall = infoMethod.indexOf('YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))');
+  const newPipeFallbackCall = infoMethod.indexOf('newPipeFallback(context, link, sourceUrl)');
+  assert.ok(ytDlpMetadataCall >= 0, 'yt-dlp must perform the primary YouTube metadata extraction through the routed request builder');
+  assert.ok(newPipeFallbackCall > ytDlpMetadataCall, 'NewPipe may run only after the yt-dlp primary extraction path has produced no usable formats or failed');
   assert.ok(downloadMethod.includes('getInfo(requestFor(app, sourceUrl, playerClient))') && downloadMethod.includes('getInfo(requestFor(app, sourceUrl, fallbackClient))'), 'selected-format and fallback extraction must use the same authenticated app WireGuard route');
   assert.ok(!downloadMethod.includes('requestFor(sourceUrl,'), 'no stale context-free yt-dlp request may bypass the route provider');
   assert.ok(youtubeAdapter.includes('getQueryParameter("maglev_ytdlp") == "1"') && youtubeAdapter.includes('link != null && !forceYtDlp'), 'on-demand format refresh must bypass NewPipe and force yt-dlp');

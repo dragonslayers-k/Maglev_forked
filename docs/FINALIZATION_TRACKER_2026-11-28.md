@@ -412,3 +412,12 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Corrected to the supported StyleSheet.absoluteFill API in the next source commit. This was introduced by the new non-black loading cue, not by the yt-dlp contract repair.
 - The #859 JS suite stopped at TypeScript compilation, so it did not establish whether the updated YouTube contract assertions passed. Keep the next full JS test result as a separate gate.
 - Do not promote #859; it is not a successful build. Continue with #860 and inspect the entire JS/typecheck + Kotlin/APK result.
+
+
+## Actions #860 — YouTube extractor contract assertion refinement — 2026-11-29
+
+- Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46199629938
+- Head tested: 75db84bacfa40188f99f2fee3e002ee44d6825a0.
+- TypeScript typecheck passed; contract tests and ABI planning passed. The JS unit suite advanced through the yt-dlp intent/routing tests and format selector checks, then failed at the combined yt-dlp-primary assertion in scripts/test-youtube-intents.js. This run therefore did not reach assistant tests or APK build.
+- The combined assertion coupled the actual primary call with a source-comment phrase. Replaced it with two functional assertions: yt-dlp metadata call must exist in info(), and the NewPipe fallback call must appear after it. Separate assertions continue to check the Context-bearing request builder and both selected-format/fallback download call sites.
+- This is a test precision change, not a relaxation of extractor priority. No APK artifact from #860 is accepted. Next full run must prove the unit suite advances beyond this assertion and then compile/sign the APK.
