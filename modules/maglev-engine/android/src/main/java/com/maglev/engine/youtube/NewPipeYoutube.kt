@@ -3,6 +3,7 @@ package com.maglev.engine.youtube
 import android.content.Context
 import android.webkit.CookieManager
 import com.maglev.engine.EngineHost
+import com.maglev.engine.network.NetworkRouteProvider
 import com.maglev.engine.storage.StorageManager
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
@@ -29,8 +30,11 @@ object NewPipeYoutube {
     @Volatile private var initialized = false
     private val cache = ConcurrentHashMap<String, Pair<Long, StreamInfo>>()
 
-    private class HttpDownloader : Downloader() {
-        private val client = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).build()
+    private class HttpDownloader(context: Context) : Downloader() {
+        private val client = NetworkRouteProvider.applyTo(
+            OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS),
+            context.applicationContext,
+        ).build()
 
         override fun execute(request: Request): Response {
             val data = request.dataToSend()?.toRequestBody()
@@ -64,7 +68,7 @@ object NewPipeYoutube {
         if (initialized) return
         synchronized(lock) {
             if (initialized) return
-            NewPipe.init(HttpDownloader())
+            NewPipe.init(HttpDownloader(context.applicationContext))
             YoutubeStreamExtractor.setPoTokenProvider(com.maglev.engine.youtube.potoken.NewPipePoTokenGenerator(context))
             initialized = true
         }
