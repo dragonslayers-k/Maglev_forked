@@ -48,6 +48,11 @@ async function main() {
   const nativeModule = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt'), 'utf8');
   const newPipe = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/NewPipeYoutube.kt'), 'utf8');
   const ytdlGradle = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/build.gradle'), 'utf8');
+  const routeProvider = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/network/NetworkRouteProvider.kt'), 'utf8');
+  assert.ok(routeProvider.includes('WireGuardController.clientProxyUrl') && routeProvider.includes('builder.proxy(route.proxy)') && routeProvider.includes('builder.proxyAuthenticator'), 'shared per-client route provider applies authenticated app WireGuard proxy');
+  assert.ok(youtubeAdapter.includes('NetworkRouteProvider.ytDlpProxy(context)') && youtubeAdapter.includes('request.addOption("--proxy", it)'), 'yt-dlp extraction receives app WireGuard proxy when enabled');
+  assert.ok(newPipe.includes('NetworkRouteProvider.applyTo') && newPipe.includes('HttpDownloader(context.applicationContext)'), 'NewPipe metadata requests use the same app WireGuard route provider');
+
   const poToken = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/potoken/NewPipePoTokenGenerator.kt'), 'utf8');
   assert.ok(newPipe.includes('info.dashMpdUrl'), 'NewPipe adaptive DASH manifest supplies selectable high-resolution formats');
   assert.ok(newPipe.includes('EngineHost.probeStream') && newPipe.includes('"audioId"'), 'selected video quality must mux a separate audio track in the existing queue');
@@ -55,7 +60,7 @@ async function main() {
   assert.ok(ytdlGradle.includes('NewPipeExtractor:v0.26.5'), 'use the same NewPipe extractor version as YTDLnis');
   assert.ok(poToken.includes('NewPipePoTokenGenerator') && poToken.includes('getWebClientPoToken'), "generate Web PO tokens to avoid YouTube's 360p-only fallback");
 
-  assert.ok(youtubeAdapter.includes('PLAYER_CLIENTS = listOf("android_vr", "web_safari", "web_embedded")'), 'fast NewPipe extraction is primary with two yt-dlp fallbacks');
+  assert.ok(youtubeAdapter.includes('PLAYER_CLIENTS = listOf("android_vr", "web_safari", "web_embedded")'), 'yt-dlp scans the configured YouTube player clients');
   assert.ok(youtubeAdapter.includes('playerClient != "generic"'), 'generic extraction does not force a YouTube player client');
   assert.ok(youtubeAdapter.includes('addOption("--no-warnings")'), 'missing optional FFmpeg must not pollute the user-facing extractor diagnostics');
   assert.ok(youtubeAdapter.includes('httpMediaUrl(rawUrl)'), 'generic extraction validates HTTP(S) page URLs');
