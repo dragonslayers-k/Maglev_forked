@@ -74,9 +74,9 @@ async function main() {
   assert.ok(youtubeAdapter.includes('maxAudioKbps') && youtubeAdapter.includes('audioFormats.filter { it.abr <= maxAudioKbps }.maxByOrNull'), 'audio bitrate presets must enforce a strict ceiling and never silently exceed the selected source bitrate');
   assert.ok(!youtubeAdapter.includes('capped.ifEmpty { audioFormats }'), 'a missing bitrate ceiling must fail visibly instead of selecting a higher bitrate');
 
-  assert.ok(youtubeAdapter.includes('NewPipeYoutube.get(app, sourceUrl)'), 'YouTube metadata uses the fast NewPipe extractor first');
+  assert.ok(youtubeAdapter.includes('YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, client))') && youtubeAdapter.includes('NewPipe is a secondary fallback only'), 'yt-dlp is the primary YouTube metadata extractor and NewPipe is secondary fallback');
   assert.ok(youtubeAdapter.includes('getQueryParameter("maglev_ytdlp") == "1"') && youtubeAdapter.includes('link != null && !forceYtDlp'), 'on-demand format refresh must bypass NewPipe and force yt-dlp');
-  assert.ok(youtubeAdapter.includes('fastFormats.any { it["kind"] == "audio" }'), 'only return NewPipe primary formats when real audio choices exist');
+  assert.ok(youtubeAdapter.includes('newPipeFallback(context, link, sourceUrl)?.let { return it }') && youtubeAdapter.includes('formats.none { it["kind"] == "video" }'), 'NewPipe fallback is accepted only when both real video and audio formats exist');
   assert.ok(youtubeAdapter.includes('NewPipeYoutube.add(app, sourceUrl, formatId, audioBitrateKbps, outputContainer)'), 'NewPipe format selection and chosen audio bitrate are handled by the native adapter');
   assert.ok(youtubeAdapter.includes('getDeclaredField("ffmpegPath")') && youtubeAdapter.includes('field.set(ytdlp, File(app.applicationInfo.nativeLibraryDir))'), 'reset the wrapper stale FFmpeg path after its unconditional append');
   assert.ok(youtubeAdapter.includes('YOUTUBE_AUDIO_FORMAT_UNRESOLVED'), 'audio-only must fail explicitly when yt-dlp did not resolve an audio-only requested format');
@@ -97,7 +97,7 @@ async function main() {
   assert.ok(nativeModuleSource.includes('Regex("""https?://[^\\s]+""", RegexOption.IGNORE_CASE)'), 'native diagnostics must redact complete URLs including query tokens');
   const screen = fs.readFileSync(path.join(root, 'app/youtube-download.tsx'), 'utf8');
   assert.ok(screen.includes('...[320, 256, 192, 128].map') && screen.includes('formatId: `bestaudio_${kbps}`'), 'audio fallback must expose selectable source bitrate caps');
-  assert.ok(screen.includes('maglev_ytdlp=1') && screen.includes('추가 화질·오디오 형식 조회'), 'slow yt-dlp formats are fetched only on user request, after fast NewPipe results');
+  assert.ok(screen.includes('maglev_ytdlp=1') && screen.includes('추가 화질·오디오 형식 조회'), 'user can explicitly force a complete yt-dlp format refresh');
   assert.ok(youtubeAdapter.includes('val completeSet = hasVideo && hasAudio && maxVideoHeight >= 720') && youtubeAdapter.includes('maxVideoHeight >= 1080 || client == PLAYER_CLIENTS.last()'), 'explicit refresh aggregates clients until a useful video/audio format set is available');
   assert.ok(screen.includes('maglevEngine.getYouTubeInfo'), 'YouTube screen must use the existing native extractor');
   assert.ok(screen.includes('maglevEngine.addYouTubeDownload'), 'selected formats must enter the shared native transfer queue');
