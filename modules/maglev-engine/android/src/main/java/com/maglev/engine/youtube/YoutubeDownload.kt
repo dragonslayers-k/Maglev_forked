@@ -6,6 +6,7 @@ import android.util.Log
 import android.webkit.WebSettings
 import com.maglev.engine.EngineHost
 import com.maglev.engine.browser.YouTubeUrl
+import com.maglev.engine.network.NetworkRouteProvider
 import com.maglev.engine.service.BackgroundStart
 import com.maglev.engine.service.MaglevTorrentService
 import com.maglev.engine.share.QuickShareAdd
@@ -105,11 +106,14 @@ object YoutubeDownload {
      * YouTube needs an explicit player client. Other yt-dlp-supported HTTP(S) pages use the site's
      * registered extractor. Generic extraction is only invoked by an explicit user action.
      */
-    private fun requestFor(url: String, playerClient: String): YoutubeDLRequest {
+    private fun requestFor(context: Context, url: String, playerClient: String): YoutubeDLRequest {
         val request = YoutubeDLRequest(url).addOption("--no-playlist").addOption("--no-warnings")
         if (playerClient != "generic") {
             request.addOption("--extractor-args", "youtube:player_client=" + playerClient)
         }
+        // If app WireGuard is ON, this either adds its authenticated proxy or throws.
+        // Never let yt-dlp silently connect outside the app-local tunnel.
+        NetworkRouteProvider.ytDlpProxy(context)?.let { request.addOption("--proxy", it) }
         return request
     }
 
@@ -141,7 +145,7 @@ object YoutubeDownload {
 
             for (client in clients) {
                 try {
-                    val current = YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, client))
+                    val current = YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))
                     if (metadata == null || metadata?.title.isNullOrBlank()) metadata = current
                     val found = (current.formats ?: arrayListOf()).mapNotNull { format -> toFormat(format, client, current.duration) }
                     allFormats.addAll(found)
