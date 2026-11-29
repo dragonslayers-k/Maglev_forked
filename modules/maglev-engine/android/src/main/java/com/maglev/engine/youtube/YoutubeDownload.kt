@@ -365,7 +365,7 @@ object YoutubeDownload {
                     " codec=" + (requested?.acodec ?: "unknown") +
                     " bitrateKbps=" + (requested?.abr?.toInt() ?: 0) +
                     " ext=" + sourceExt +
-                    " protocol=" + (requested?.protocol ?: "unknown") +
+                    // YoutubeDL Format has no protocol field in this dependency version; avoid a non-compiling probe.
                     " mode=" + transferMode +
                     " requestedConnections=" + options["segments"])
             }
