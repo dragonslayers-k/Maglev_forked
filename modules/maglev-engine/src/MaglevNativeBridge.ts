@@ -187,7 +187,7 @@ export const READ_METHODS: readonly string[] = [
   'shareExportedTorrent', 'getFreeSpace', 'applyConfig', 'getEffectiveConfig', 'exportDebugLog', 'shareDebugLog', 'getPieceBitfield', 'streamUrl',
   'version', 'pickDownloadFolder', 'pickFolder', 'getPlaybackSupport', 'getStorageStatus', 'openFile', 'shareFile',
   'openFolder', 'openDownloadFolder', 'openDownload', 'shareDownload', 'getActiveBlocks', 'getNetworkState',
-  'openStream', 'setSchedule', 'getScheduleStatus', 'setFeedAutomation', 'getFeedAutomationStatus', 'setGovernance',
+  'openStream', 'openNativePlayer', 'setSchedule', 'getScheduleStatus', 'setFeedAutomation', 'getFeedAutomationStatus', 'setGovernance',
 ];
 const RESTART_ON_NOT_INITIALIZED: ReadonlySet<string> = new Set(USER_ACTION_METHODS);
 
@@ -773,6 +773,10 @@ export class MaglevEngineBridge implements MaglevEngineApi {
   }
   public openStream(url: string, mime: string, title: string): Promise<EngineResult> {
     return this.route('openStream', url, mime, title);
+  }
+  public openNativePlayer(url: string, mime: string, title: string, referer?: string, userAgent?: string): Promise<EngineResult> {
+    if (Platform.OS !== 'android') return Promise.resolve(unavailable('앱 내부 재생기는 Android에서만 지원됩니다.', 'UNSUPPORTED'));
+    return this.route('openNativePlayer', url, mime, title, referer ?? null, userAgent ?? null);
   }
   public setSchedule(config: ScheduleConfig): Promise<EngineResult> {
     return this.route('setSchedule', config);
