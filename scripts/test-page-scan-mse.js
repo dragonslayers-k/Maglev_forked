@@ -101,4 +101,13 @@ if (!measureBody.includes('webView.post {') ||
     measureBody.indexOf('webView.post {') > measureBody.indexOf('webView.evaluateJavascript(script)')) {
   throw new Error('PiP active-video measurement must dispatch evaluateJavascript through WebView.post on the main thread');
 }
+// Runtime diagnostics must expose PiP surface attachment/geometry and Activity acceptance,
+// without recording page URLs, media URLs, cookies, headers or user content.
+for (const event of ['customViewShown', 'customViewAttached', 'paramsReady', 'enterRequest', 'enterResult', 'windowFocus', 'customViewHide']) {
+  if (!pipBrowserNative.includes('Log.i("MaglevPiP", "' + event)) throw new Error('Missing privacy-safe native PiP lifecycle diagnostic: ' + event);
+}
+if (pipBrowserNative.includes('Log.i("MaglevPiP", "enterResult') && /Log\\.i\\("MaglevPiP"[^\\n]*(?:url|cookie|authorization|referer)/i.test(pipBrowserNative)) {
+  throw new Error('PiP diagnostics must not log URLs or request credentials');
+}
+
 console.log('PASS: MSE observation and fullscreen-video PiP contract');
