@@ -1886,7 +1886,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
         super.onWindowFocusChanged(hasWindowFocus)
         val activity = appContext.currentActivity ?: return
         if (activity.isInPictureInPictureMode) {
-            Log.i("MaglevPiP", "windowFocus focus=$hasWindowFocus inPip=true customAttached=${customView?.isAttachedToWindow} media=${customView?.getChildAt(0)?.width}x${customView?.getChildAt(0)?.height}")
+            Log.i("MaglevPiP", "windowFocus focus=$hasWindowFocus inPip=true customAttached=${customView?.isAttachedToWindow} customSize=${customView?.width}x${customView?.height}")
             fullscreenPipButton?.visibility = View.INVISIBLE
         } else if (hasWindowFocus) {
             Log.i("MaglevPiP", "windowFocus focus=true inPip=false customAttached=${customView?.isAttachedToWindow}")
