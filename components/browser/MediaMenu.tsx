@@ -13,6 +13,8 @@ export interface MediaMenuProps {
   onSave: (hit: MediaHit, url: string) => void;
   /** A stream manifest (HLS or DASH). Falls back to `onSave` when not given. */
   onStream?: (hit: MediaHit, url: string, kind: 'hls' | 'dash') => void;
+  /** Play a detected direct or manifest video in the app-owned native Player. */
+  onPlay?: (hit: MediaHit, url: string) => void;
   onOpenNewTab: (url: string) => void;
   onCopy: (url: string) => void;
   onShare: (url: string) => void;
@@ -25,7 +27,7 @@ export interface MediaMenuProps {
 }
 
 /** The long-press menu for an image or a video. Every action closes the menu first, like LinkMenu. */
-export function MediaMenu({ hit, onClose, onSave, onStream, onOpenNewTab, onCopy, onShare, onShowFound, onAnalyzePage, onLinkOptions }: MediaMenuProps) {
+export function MediaMenu({ hit, onClose, onSave, onStream, onPlay, onOpenNewTab, onCopy, onShare, onShowFound, onAnalyzePage, onLinkOptions }: MediaMenuProps) {
   const last = useRef<MediaHit | null>(hit);
   if (hit) last.current = hit;
   const h = hit ?? last.current;
@@ -39,6 +41,9 @@ export function MediaMenu({ hit, onClose, onSave, onStream, onOpenNewTab, onCopy
       case 'download-video':
       case 'save-poster':
         if (url) onSave(h, url);
+        break;
+      case 'play-video':
+        if (url) onPlay?.(h, url);
         break;
       case 'download-stream':
         if (url) {
@@ -68,7 +73,7 @@ export function MediaMenu({ hit, onClose, onSave, onStream, onOpenNewTab, onCopy
     }
   };
 
-  const items = menu.items.filter((i) => i.id !== 'link-options' || onLinkOptions);
+  const items = menu.items.filter((i) => (i.id !== 'link-options' || onLinkOptions) && (i.id !== 'play-video' || onPlay));
   return (
     <FloatingSheet visible={hit != null} onClose={onClose} title={middleTruncate(h.url ?? h.poster ?? (h.alt || (h.kind === 'video' ? 'Video' : 'Image')))}>
       {menu.note ? <NoteRow text={menu.note} /> : null}
