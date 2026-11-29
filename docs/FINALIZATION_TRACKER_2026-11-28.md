@@ -595,3 +595,10 @@ Do not continue document-only “feature progress.” Next source commits must f
 - **#885 CANCELLED** [Actions](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46225544558), superseded when the branch head advanced; do not treat as pass.
 - **Correction committed:** `8c9bd3d5da52aaa42163c2119e18a38ec1c80256` replaces child-view access with the custom view's own measured width/height, preserving privacy-safe diagnostics. This corrected source requires a fresh full CI/APK build before any candidate is offered.
 - #881 remains rejected for PiP; no reinstall/retest. #702 remains immutable; PR #10 Draft; V3 + 11/29 supporting matrix/implementation ledger remain governing docs. PiP runtime, MediaSession/background playback, audio-only Gate B, browser capture and remaining V3 acceptance gates remain open.
+
+
+## JS test failure root cause + test harness fix — 2026-11-29
+
+- #887 and #888 JS job logs confirm all preceding unit/contract groups passed, but the newly added PiP privacy assertion itself crashed Node with `SyntaxError: Invalid regular expression ... Unterminated group`. Root cause: malformed regex literal in `scripts/test-page-scan-mse.js`; this was a test-harness syntax error, not a failing product behavior assertion.
+- Fixed in commit `a5446293e7c72532b582f478fb002a143b4c96b9`: simplified the privacy check to a valid expression that scans only native `MaglevPiP` Log.i lines for prohibited URL/cookie/authorization/referer terms.
+- #887/#888 did not produce APKs; Build APK was skipped after JS checks failed. The Kotlin `getChildAt` compile error is corrected in `8c9bd3d5...`. A fresh CI run for the corrected source + test is required; do not call it a candidate until APK/sign/version/upload jobs pass.
