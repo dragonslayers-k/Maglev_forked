@@ -1,7 +1,7 @@
 //! One link download over several connections (`NATIVE_CONTRACT.md` section 17, "Segments").
 //!
 //! A child of `driver`, so it can use the manager's private state. The split is only used when the probe proved the
-//! server can do it (`Accept-Ranges: bytes`, a 206 for `Range: bytes=0-0`), the size is at least 8 MiB and there is
+//! server can do it (`Accept-Ranges: bytes`, a 206 for `Range: bytes=0-0`), the size is at least 2 MiB and there is
 //! a strong validator (a strong ETag, else Last-Modified).
 //!
 //! - The part file is pre-allocated and every segment writes at its own offsets (`pwrite`), so there is no
@@ -332,6 +332,7 @@ impl Downloads {
         if requested >= 2 {
             if let Some(reason) = split_block_reason(&facts) {
                 tracing::warn!(
+                    download_id = %id,
                     requested_connections = requested,
                     size_bytes = total.unwrap_or(0),
                     size_known = total.is_some(),
@@ -344,6 +345,7 @@ impl Downloads {
                 );
             } else if let Some(parts) = want {
                 tracing::info!(
+                    download_id = %id,
                     requested_connections = requested,
                     selected_connections = parts,
                     size_bytes = total.unwrap_or(0),
@@ -429,6 +431,9 @@ impl Downloads {
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut last_flush = Instant::now();
         let mut last_report = Instant::now();
+        let mut last_diagnostic = Instant::now();
+        let mut last_diagnostic_bytes = 0u64;
+        let mut diagnostic_wait_ms = 0u64;
         let mut last_bytes = 0u64;
         let mut last_held = held_of(&shared.snapshot());
         let mut bps_smooth: f64 = 0.0;
@@ -498,6 +503,7 @@ impl Downloads {
                         }
                         // Time the segments spent in our own limiters is nobody's stall.
                         let waited = shared.wait_ms.swap(0, Ordering::Relaxed);
+                        diagnostic_wait_ms = diagnostic_wait_ms.saturating_add(waited);
                         if waited > 0 {
                             let live_tasks = u64::from(shared.active().max(1));
                             clock.excuse(Duration::from_millis(waited / live_tasks), now);
@@ -534,6 +540,23 @@ impl Downloads {
                         shared.limit.store(limit, Ordering::Relaxed);
                         if alive != Some(true) {
                             break Outcome::Stopped;
+                        }
+                        if last_diagnostic.elapsed() >= Duration::from_secs(5) {
+                            let elapsed_ms = last_diagnostic.elapsed().as_millis().max(1) as u64;
+                            let interval_bytes = bytes.saturating_sub(last_diagnostic_bytes);
+                            tracing::info!(
+                                download_id = %id, host_class = super::diagnostic_host_class(typed_host),
+                                proxy_configured = self.proxy.lock().is_some(),
+                                requested_connections = n, active_connections = shared.active(),
+                                interval_bps = interval_bytes.saturating_mul(1000) / elapsed_ms,
+                                received_bytes = bytes, written_bytes = held, total_bytes = total,
+                                global_limit_bps = self.global_down_bps().map(|v| u64::from(v.get())).unwrap_or(0),
+                                per_download_limit_bps = limit, combined_limiter_wait_ms = diagnostic_wait_ms,
+                                "segmented transfer throughput sample"
+                            );
+                            last_diagnostic = Instant::now();
+                            last_diagnostic_bytes = bytes;
+                            diagnostic_wait_ms = 0;
                         }
                         if last_flush.elapsed() >= SIDECAR_FLUSH {
                             last_flush = Instant::now();
@@ -741,8 +764,8 @@ impl Downloads {
                 PartReply::Body => {}
                 PartReply::Fallback => {
                     tracing::warn!(
-                        http_status = status,
-                        range_start = pos,
+                        download_id = %id, host_class = super::diagnostic_host_class(typed_host),
+                        http_status = status, segment_index = idx, range_start = pos,
                         range_end = end,
                         total_bytes = shared.total,
                         reason = fallback_reason.unwrap_or("unknown_range_response"),
@@ -751,6 +774,12 @@ impl Downloads {
                     return SegEnd::Fallback;
                 },
                 PartReply::Retry { retry_after } => {
+                    tracing::warn!(
+                        download_id = %id, segment_index = idx, http_status = status,
+                        retry_number = attempts.saturating_add(1),
+                        retry_after_ms = retry_after.map(|v| v.as_millis() as u64).unwrap_or(0),
+                        "range segment temporarily failed; retrying"
+                    );
                     if !self.part_retry(&mut attempts, retry_after).await {
                         return SegEnd::Exhausted;
                     }
@@ -759,6 +788,11 @@ impl Downloads {
                 // Refused: give the turn back to the coordinator, unless this segment already got its turn after a
                 // refusal, in which case the server is told to wait its Retry-After like any retry.
                 PartReply::Refused { retry_after } => {
+                    tracing::warn!(
+                        download_id = %id, segment_index = idx, http_status = status, patient,
+                        retry_after_ms = retry_after.map(|v| v.as_millis() as u64).unwrap_or(0),
+                        "range segment refused by server"
+                    );
                     if !patient {
                         return SegEnd::Refused { retry_after };
                     }

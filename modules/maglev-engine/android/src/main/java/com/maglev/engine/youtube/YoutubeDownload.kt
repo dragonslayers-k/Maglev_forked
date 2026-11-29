@@ -359,6 +359,16 @@ object YoutubeDownload {
                 // remains on the stream-specific mux path and does not use this option.
                 "segments" to if (streamUrl != null) 1 else if (audioOnly) 8 else 4,
             )
+            if (audioOnly) {
+                val transferMode = if (streamUrl != null) "manifest" else "direct"
+                Log.i(TAG, "audio-only transfer selected extractor=yt-dlp client=" + playerClient +
+                    " codec=" + (requested?.acodec ?: "unknown") +
+                    " bitrateKbps=" + (requested?.abr?.toInt() ?: 0) +
+                    " ext=" + sourceExt +
+                    " protocol=" + (requested?.protocol ?: "unknown") +
+                    " mode=" + transferMode +
+                    " requestedConnections=" + options["segments"])
+            }
             if (needsPostProcess) options["postprocess"] = linkedMapOf(
                 "kind" to outputKind,
                 "sourceExt" to sourceExt,

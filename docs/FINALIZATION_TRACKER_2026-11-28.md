@@ -189,7 +189,7 @@ Do not continue document-only “feature progress.” Next source commits must f
 ## Gate B source audit — 2026-11-28 (not yet a code fix)
 
 - Inspected PR #10 source `NewPipeYoutube.kt`, `YoutubeDownload.kt`, and native `http_dl/driver/segments.rs`.
-- Both direct audio paths already request `segments=8`; HLS/DASH mux path uses 1 connection by design. Native split cap is 8 and only activates for >=8 MiB when a 206 byte-range probe and strong ETag/Last-Modified validator pass. Otherwise native transfer safely falls back to one connection.
+- Both direct audio paths already request `segments=8`; HLS/DASH mux path uses 1 connection by design. Native split cap is 8 and only activates for >=2 MiB when a 206 byte-range probe and strong ETag/Last-Modified validator pass. Otherwise native transfer safely falls back to one connection.
 - Conclusion: do **not** merely increase segment count. Next source change must instrument selected audio format and transfer engine decision (range probe pass/fail, split count/fallback reason, bytes/time, speed limit/proxy state) with signed URL query/cookies/headers redacted; reproduce the reported 20–30 KB/s before changing behavior. Add fixture tests for the root cause, then full CI.
 - V3 doc updated with this source evidence in commit `1c81afd1c7b4370254a2104839fe460a20607b09`. No audio runtime fix or Galaxy acceptance claimed yet.
 
@@ -231,7 +231,7 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Actions API latest: #807 SUCCESS (run 46137066679, head `ddb19f92aa71523fd9dd46d2ce8a3d780be88e1c`); #805 SUCCESS (run 46137042443, head `03f30b3d78a831232d8ba4eb7161003e5cf7378c`); #806 CANCELLED due branch advancement. #805 and #807 each completed JS checks/typecheck/tests/assistant eval, Contract tests, Rust tests, ABI plan, ARM64 native build and APK build successfully. These runs validate documentation/ADR commits against CI; they do not implement audio/player/capture fixes.
 - The newer execution reference remains V4 + WP0/WP1 reconciliation + repo master spec v1.0.1 + Issue #8. V3 is retained as device-failure symptom and runtime diagnostic checklist, not as the controlling task order.
 - WP0 restored test gate: PASS (#802). Exact #702 `test-page-scan-mse.js` and `test-wireguard-decoupled.js` are restored on canonical PR #1 branch. WP1 ADR-001..013 are drafted in `docs/ADR_DRAFT_REGISTER_WP1_2026-11-28.md`, but not yet approved. Do not report WP1 as closed.
-- Source-level Gate B audit remains: audio paths request 8 segments, native segmenter caps at 8 and requires file >=8 MiB plus successful byte-range probe/validator; no root cause of 20–30 KB/s has been proven. The next runtime code change must add redacted diagnostics for selected format/engine, range/split/fallback, transfer rate/time, proxy/limit/retry, and test the decision branches before behavior is changed.
+- Source-level Gate B audit remains: audio paths request 8 segments, native segmenter caps at 8 and requires file >=2 MiB plus successful byte-range probe/validator; no root cause of 20–30 KB/s has been proven. The next runtime code change must add redacted diagnostics for selected format/engine, range/split/fallback, transfer rate/time, proxy/limit/retry, and test the decision branches before behavior is changed.
 - User acceptance still FAILS on the exact #790 device report: audio-only 20–30 KB/s, PiP black/frozen, background media unavailable, browser media detection/capture not usable. WireGuard and YouTube video download remain known-good and must not regress.
 - No baseline promotion, PR merge or release. Next sequence: complete WP0/WP1 review and selective PR #10-vs-PR #1/#702 file reconciliation; then Gate B instrument+reproduce+root-cause+fix, full CI and exact APK verification; then playback/MediaSession before PiP; then candidate-to-queue, supported HLS recording, Korean subtitle/lyrics E2E.
 
@@ -418,19 +418,18 @@ Do not continue document-only “feature progress.” Next source commits must f
 
 - Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46199629938
 - Head tested: 75db84bacfa40188f99f2fee3e002ee44d6825a0.
-- TypeScript typecheck passed; contract tests and ABI planning passed. The JS unit suite advanced through the yt-dlp intent/routing tests and format selector checks, then failed at the combined yt-dlp-primary assertion in scripts/test-youtube-intents.js. This run therefore did not reach assistant tests or APK build.
-- The combined assertion coupled the actual primary call with a source-comment phrase. Replaced it with two functional assertions: yt-dlp metadata call must exist in info(), and the NewPipe fallback call must appear after it. Separate assertions continue to check the Context-bearing request builder and both selected-format/fallback download call sites.
-- This is a test precision change, not a relaxation of extractor priority. No APK artifact from #860 is accepted. Next full run must prove the unit suite advances beyond this assertion and then compile/sign the APK.
+- TypeScript passed; Contract and ABI planning passed. The JS chain advanced through `test-youtube-intents.js`, then failed in the separate stale assertion at `scripts/test-youtube-format-selector.js:25`, which still expected the pre-Context `requestFor(sourceUrl, client)` contract. The yt-dlp source behavior was not the failure.
+- The selector assertion was corrected afterward to verify the Context-bearing request builder and yt-dlp-before-NewPipe call order. This was test precision, not a relaxation of extractor priority.
+- #860 did not build an APK and is not accepted as a candidate.
 
 
 ## Actions #861 — stale PR merge snapshot discovered; exact-head CI correction — 2026-11-29
 
 - Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46199932156
 - Branch head advertised by the run: 0f5d806d39b57b278d3fab81df2c9c2d7e912520.
-- The TypeScript step passed. The unit suite still reported the previous combined assertion message even though the branch head now contains the split, call-order assertions.
-- Checkout logs identify the actual checked-out commit as the same synthetic PR merge snapshot b8a594ea514ff44cadb5342986c68b1eac6e22ed used by #860. Its test content predates the branch head. This explains why the run executed the old assertion after the source had been updated; the failure is stale checkout evidence and does not validate commit 0f5d806.
-- Corrective CI change in this commit: every actions/checkout step in .github/workflows/ci.yml now explicitly uses github.event.pull_request.head.sha for pull_request events, falling back to github.sha for push/workflow_dispatch. This removes dependence on the stale synthetic merge SHA when validating current branch code. No production source or test requirement is weakened.
-- #861 contract tests and ABI planning passed; JS unit job failed on the stale test content; Rust/ARM64 job state is recorded from the run separately. No APK from #861 is accepted.
+- TypeScript passed. The JS chain passed `test-youtube-intents.js`, then failed the same stale duplicate assertion in `scripts/test-youtube-format-selector.js:25`. The checkout log shows synthetic PR merge ref `refs/remotes/pull/10/merge` at `f24274a...`; the assertion failure itself was stale test code, not proof of a production regression.
+- The CI checkout was then changed to use `github.event.pull_request.head.sha` for PR runs (and `github.sha` otherwise). #862 is the first run used to verify exact-head checkout.
+- Contract, ABI and ARM64 statuses are separately recorded from the JS failure; no APK from #861 was accepted.
 - The next workflow (#862) is the first intended run to validate the actual PR head test content. If PR-head-only checkout exposes a base-merge incompatibility, add a separate merge-compatibility check rather than silently testing stale content.
 
 
@@ -441,16 +440,6 @@ Do not continue document-only “feature progress.” Next source commits must f
 - TypeScript passed. test-youtube-intents.js passed, including Context-bearing yt-dlp and NewPipe route assertions. The JS unit chain then failed in a second, older duplicate assertion at scripts/test-youtube-format-selector.js:25, which still required the pre-Context requestFor(sourceUrl, client) call. It was a separate stale test, not a source regression.
 - Updated that duplicate test to assert the actual requestFor(context,...) signature, the yt-dlp metadata call in info(), and NewPipe fallback call order after yt-dlp. This matches the same V3 primary/fallback contract as test-youtube-intents and does not weaken the behavior requirement.
 - Contract tests and ABI planning passed in #862. Rust tests and ARM64 native build were still in progress when reviewed; APK was skipped due JS failure. Do not promote #862.
-- Next full run on the updated test is the actual regression gate; all app source changes remain unaccepted until its Kotlin/APK stages also pass.
-
-
-## Actions #862 — exact PR-head checkout confirmed; duplicate stale selector test found — 2026-11-29
-
-- Run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46200093043
-- Exact source SHA fetched by checkout: 2b4a9e14074db90d0784943454c56184f26dcc79. This confirms the CI workflow's explicit pull_request.head.sha checkout fix is working; the prior run #861 had used a stale merge snapshot.
-- TypeScript passed. test-youtube-intents.js passed, including Context-bearing yt-dlp and NewPipe route assertions. The JS unit chain then failed in a second, older duplicate assertion at scripts/test-youtube-format-selector.js:25, which still required the pre-Context requestFor(sourceUrl, client) call. It was a separate stale test, not a source regression.
-- Updated that duplicate test to assert the actual requestFor(context,...) signature, the yt-dlp metadata call in info(), and NewPipe fallback call order after yt-dlp. This matches the same V3 primary/fallback contract as test-youtube-intents and does not weaken the behavior requirement.
-- Contract tests and ABI planning passed in #862. Rust tests and ARM64 native build were in progress when reviewed; APK was skipped due JS failure. Do not promote #862.
 - Next full run on the updated test is the actual regression gate; all app source changes remain unaccepted until its Kotlin/APK stages also pass.
 
 
@@ -470,3 +459,14 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Added `NetworkRouteProvider.applyToIfEnabled(builder, context)`: its only false return comes from `clientProxyUrl()` returning null for WireGuard OFF. If the tunnel is enabled but proxy startup/auth/loopback readiness fails, it throws. Existing `applyTo()` delegates to the new method so prior callers retain behavior.
 - `AppHttpRoute.request()` now creates the OkHttp builder, asks `applyToIfEnabled`, and only returns `routed=false` for the explicit OFF result. The direct-fetch path therefore cannot be activated by an enabled-but-not-ready state.
 - Updated `scripts/test-app-wireguard-isolation.js` and the route contract to enforce this distinction. This fix supersedes the initial implementation description in the prior tracker entry. CI pending.
+
+## Actions #863–#869 — verified recovery and Gate B telemetry — 2026-11-29
+
+- #863 succeeded end-to-end including Build APK; artifact `apks` ID `15286350033`. This validates that commit only.
+- #864, #865 and #868 were cancelled before jobs or artifacts were created; these are queue cancellations, not source-code failures.
+- #866 failed from duplicate `const` syntax in `scripts/test-youtube-format-selector.js` and Contract C-SEARCH-1 loading `MaglevBrowser.tsx` through a static `maglev-engine` import. Rust/WireGuard and ARM64 passed; APK was skipped.
+- #867 passed all CI gates including APK build, signing and versionCode checks. Artifact `apks` ID `15287085489` (59,184,327 bytes), for SHA `20046a691bdd1135616645e0d32c3ca030389539`. It is not a user-accepted final APK.
+- #869 JS, Contract, Rust, ABI and ARM64 jobs passed; its APK build was in progress at last check on SHA `1de35ffcf82a607d26ef44d1903ccd1b89af0d90`.
+- Corrected current source/replan split threshold from stale 8 MiB prose to the actual 2 MiB constant. Historical references to old 8 MiB behavior remain for older builds only.
+- This commit adds privacy-safe Gate B diagnostics for yt-dlp audio format/client/protocol/bitrate, app WireGuard boolean, Range eligibility/HTTP status, single/split throughput, requested/active connections, global/per-download limiter wait, split retry and fallback reasons. It deliberately logs no media URL, signed query, cookies, authorization headers or proxy credentials.
+- The telemetry is evidence collection, not a speed fix. Keep Range/validator protections and do not raise parallelism until a Galaxy log identifies the 20–30 KB/s bottleneck.
