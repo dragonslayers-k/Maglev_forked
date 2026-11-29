@@ -106,7 +106,7 @@ if (!measureBody.includes('webView.post {') ||
 for (const event of ['customViewShown', 'customViewAttached', 'paramsReady', 'enterRequest', 'enterResult', 'windowFocus', 'customViewHide']) {
   if (!pipBrowserNative.includes('Log.i("MaglevPiP", "' + event)) throw new Error('Missing privacy-safe native PiP lifecycle diagnostic: ' + event);
 }
-if (pipBrowserNative.includes('Log.i("MaglevPiP", "enterResult') && /Log\\.i\\("MaglevPiP"[^\\n]*(?:url|cookie|authorization|referer)/i.test(pipBrowserNative)) {
+if (pipBrowserNative.includes('Log.i("MaglevPiP", "enterResult') && /Log\.i\("MaglevPiP".*(?:url|cookie|authorization|referer)/i.test(pipBrowserNative)) {
   throw new Error('PiP diagnostics must not log URLs or request credentials');
 }
 
