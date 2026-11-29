@@ -415,7 +415,21 @@ object YoutubeDownload {
                 options["stream"] = selection
             }
 
-            EngineHost.addDownload(mediaUrl, options)
+            val queued = EngineHost.addDownload(mediaUrl, options)
+            if (audioOnly) {
+                // Correlate the user-selected audio format with Rust's download_id split diagnostics.
+                // Keep URLs, signed query strings and request headers out of logs.
+                val queuedId = queued["id"]?.toString()
+                if (!queuedId.isNullOrBlank()) {
+                    Log.i(TAG, "audio-only queued id=" + queuedId +
+                        " formatId=" + (requested?.formatId ?: "unknown") +
+                        " codec=" + (requested?.acodec ?: "unknown") +
+                        " bitrateKbps=" + (requested?.abr?.toInt() ?: 0) +
+                        " requestedConnections=" + options["segments"] +
+                        " mode=" + (if (streamUrl != null) "manifest" else "direct"))
+                }
+            }
+            queued
         } catch (e: Exception) {
             val diagnostic = safeDiagnostic(e)
             val version = currentYtDlpVersion(context)
