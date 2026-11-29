@@ -37,22 +37,32 @@ if (!browser.includes('youtubeAdScript') || !browser.includes('ytp-ad-skip-butto
     !browser.includes('ytd-display-ad-renderer')) {
   throw new Error('YouTube ad surface/skip-button handler is missing');
 }
-if (!pipNative.includes('MaglevBrowserView.measureActiveVideoForPip') ||
+const watchPipStart = pipNative.indexOf('AsyncFunction("enterBrowserPictureInPicture")');
+const watchPipEnd = pipNative.indexOf('Function("getNetwork")', watchPipStart);
+const watchPipBody = watchPipStart >= 0 && watchPipEnd > watchPipStart
+  ? pipNative.slice(watchPipStart, watchPipEnd)
+  : '';
+const fullscreenRequest = watchPipBody.indexOf('MaglevBrowserView.requestFullscreenVideoForPip(ratio)');
+const pipAfterFullscreen = watchPipBody.indexOf('enterActivityPip(activity, ratio, promise)', fullscreenRequest);
+if (!watchPipBody.includes('MaglevBrowserView.measureActiveVideoForPip') ||
+    fullscreenRequest < 0 || pipAfterFullscreen < 0 ||
+    watchPipBody.includes('activity.enterPictureInPictureMode(params)') ||
     !pipNative.includes('activity.enterPictureInPictureMode(params)') ||
     !pipNative.includes('PIP_DENIED') || !pipNative.includes('VIDEO_NOT_FOUND') ||
     !pipNative.includes('activity.runOnUiThread')) {
-  throw new Error('Browser-menu PiP must validate active video and enter Android Activity PiP directly');
+  throw new Error('Watch PiP must install the fullscreen custom video surface before entering Activity PiP');
 }
 if ((!browser.includes('v.getClientRects().length > 0') && !browser.includes('v.getClientRects().length>0')) ||
     (!browser.includes("s.visibility !== 'hidden'") && !browser.includes("s.visibility!=='hidden'")) ||
     !browser.includes('setSeamlessResizeEnabled(true)') ||
-    !pipNative.includes('activity.enterPictureInPictureMode(params)') ||
+    !pipNative.includes('enterActivityPip(activity, ratio, promise)') ||
     !pipNative.includes('if (!MaglevBrowserView.fullscreenVideoActive)') ||
     !pipNative.includes('MaglevBrowserView.measureActiveVideoForPip') ||
+    !pipNative.includes('MaglevBrowserView.requestFullscreenVideoForPip(ratio)') ||
     !pipNative.includes('PIP_DENIED') ||
     !browser.includes('private fun measureActiveVideoForPipInternal') ||
     !browser.includes('!v.paused&&!v.ended&&v.readyState>=2')) {
-  throw new Error('Browser-menu PiP must enter the Activity directly instead of relying on a synthetic fullscreen gesture');
+  throw new Error('Browser-menu PiP must request the real fullscreen media surface before Activity PiP');
 }
 // Regression guard for Samsung/WebView black PiP: attach the untouched custom media
 // view at the Activity window root, not android.R.id.content, and do not paint over it.
