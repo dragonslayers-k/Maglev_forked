@@ -1726,6 +1726,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
         customView = container
         customViewCallback = callback
         fullscreenVideoActive = true
+        Log.i("MaglevPiP", "customViewShown class=${view.javaClass.simpleName} attached=${view.isAttachedToWindow} size=${view.width}x${view.height}")
         // Browser-menu PiP already measured the active playing HTML video before requesting
         // fullscreen. Keep that ratio through WebChromeClient's custom-view handoff; resetting
         // it here made the PiP window fall back to 16:9 even for portrait/ultrawide playback.
@@ -1770,6 +1771,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
             val decor = activity.window.decorView as ViewGroup
             decor.addView(container, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             customViewHost = decor
+            Log.i("MaglevPiP", "customViewAttached decor=${container.isAttachedToWindow} container=${container.width}x${container.height} media=${view.width}x${view.height} browserMenu=$requestedFromBrowserMenu")
             previousOrientation = activity.requestedOrientation
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
             val controller = WindowCompat.getInsetsController(activity.window, decor)
@@ -1790,9 +1792,12 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
                         container.requestLayout()
                         view.requestLayout()
                         updateFullscreenPipParams(activity, autoEnter = true) {
+                            Log.i("MaglevPiP", "paramsReady attached=${container.isAttachedToWindow} container=${container.width}x${container.height} media=${view.width}x${view.height} ratioKnown=$activeVideoAspectRatioKnown ratio=$activeVideoAspectRatio")
                             mainHandler.postDelayed({
                                 if (destroyed || customView !== container || !container.isAttachedToWindow) return@postDelayed
+                                Log.i("MaglevPiP", "enterRequest attached=${container.isAttachedToWindow} container=${container.width}x${container.height} media=${view.width}x${view.height} activity=${activity.javaClass.simpleName}")
                                 enterFullscreenPictureInPicture(activity, pipButton) { entered ->
+                                    Log.i("MaglevPiP", "enterResult accepted=$entered inPip=${activity.isInPictureInPictureMode} attached=${container.isAttachedToWindow} container=${container.width}x${container.height} media=${view.width}x${view.height}")
                                     if (requestedFromBrowserMenu) {
                                         val pending = pendingBrowserMenuPipResult
                                         pendingBrowserMenuPipResult = null
@@ -1881,8 +1886,10 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
         super.onWindowFocusChanged(hasWindowFocus)
         val activity = appContext.currentActivity ?: return
         if (activity.isInPictureInPictureMode) {
+            Log.i("MaglevPiP", "windowFocus focus=$hasWindowFocus inPip=true customAttached=${customView?.isAttachedToWindow} media=${customView?.getChildAt(0)?.width}x${customView?.getChildAt(0)?.height}")
             fullscreenPipButton?.visibility = View.INVISIBLE
         } else if (hasWindowFocus) {
+            Log.i("MaglevPiP", "windowFocus focus=true inPip=false customAttached=${customView?.isAttachedToWindow}")
             fullscreenPipButton?.visibility = View.VISIBLE
         }
     }
@@ -1891,6 +1898,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
         val view = customView ?: return
         val host = customViewHost
         val callback = customViewCallback
+        Log.i("MaglevPiP", "customViewHide attached=${view.isAttachedToWindow} size=${view.width}x${view.height} activityInPip=${appContext.currentActivity?.isInPictureInPictureMode}")
         customView = null
         customViewCallback = null
         customViewHost = null
