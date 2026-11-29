@@ -861,6 +861,8 @@ export interface MaglevEngineApi {
   moveStorage(id: string, target: MoveTarget): Promise<EngineResult>;
   /** Opens the stream in a player chooser. UNSUPPORTED when no player is installed. */
   openStream(url: string, mime: string, title: string): Promise<EngineResult>;
+  /** Opens a supported HTTP(S) media source in Maglev's native Media3 PlayerView; PiP retains that player surface. */
+  openNativePlayer(url: string, mime: string, title: string, referer?: string, userAgent?: string): Promise<EngineResult>;
   setSchedule(config: ScheduleConfig): Promise<EngineResult>;
   getScheduleStatus(): Promise<ScheduleStatus>;
   setFeedAutomation(config: FeedAutomationConfig): Promise<EngineResult>;
