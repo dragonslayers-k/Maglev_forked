@@ -61,7 +61,9 @@ class MaglevWatchModule : Module() {
                                 }
                                 promise.resolve(mapOf("ok" to false, "code" to code, "message" to message))
                             } else {
-                                enterActivityPip(activity, ratio, promise)
+                                // MaglevBrowserView owns the delayed fullscreen-surface PiP transition.
+                                // Resolving here used to race its second Activity PiP call and snapshot black video.
+                                promise.resolve(mapOf("ok" to true))
                             }
                         }
                     }

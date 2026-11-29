@@ -29,6 +29,14 @@ if (!pipNative.includes('requestedAspectRatio: Double') || !pipNative.includes('
 if (!pipUi.includes('enterBrowserPictureInPicture(aspectRatio)') || !pipUi.includes('video.width! / video.height!')) throw new Error('Browser PiP does not pass detected video aspect ratio');
 if (!pipTypes.includes('enterBrowserPictureInPicture(aspectRatio: number)')) throw new Error('PiP aspect ratio is missing from native TypeScript contract');
 if (!browser.includes('fullscreenPipButton') || !browser.includes('setAutoEnterEnabled(autoEnter)') || !browser.includes('activeVideoAspectRatioKnown')) throw new Error('Fullscreen video does not expose intrinsic-ratio PiP and auto-enter');
+if ((pipNative.match(/enterActivityPip\(activity, ratio, promise\)/g) || []).length !== 1) {
+  throw new Error('Browser-menu PiP must not race a second Activity PiP call; only already-fullscreen entry may call the direct helper');
+}
+if (!browser.includes('pendingBrowserMenuPipResult') ||
+    !browser.includes('pending?.invoke(entered, if (entered) null else "PIP_DENIED")') ||
+    browser.includes('if (fullscreenVideoActive) onResult(true, null)')) {
+  throw new Error('PiP request must resolve only after the deferred fullscreen-surface Activity transition');
+}
 if (!scan.includes('explicitMime') || !scan.includes('explicitType') ||
     scan.includes('videoplayback|video|videos|media|stream|segment|chunk')) {
   throw new Error('MSE candidates still use broad opaque-URL keyword matching');

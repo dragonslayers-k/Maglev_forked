@@ -190,6 +190,8 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
     private var previousOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     /** Set when the browser menu requests PiP while the page video is still inline. */
     private var pipPendingFromBrowserMenu = false
+    /** Browser-menu PiP resolves only after the single deferred Activity transition is accepted. */
+    private var pendingBrowserMenuPipResult: ((Boolean, String?) -> Unit)? = null
 
     private val bridge = PageScanBridge { json -> onScanReport(json) }
 
@@ -1647,7 +1649,16 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
             activeVideoAspectRatioKnown = true
         }
         pipPendingFromBrowserMenu = true
-        mainHandler.postDelayed({ if (pipPendingFromBrowserMenu && !fullscreenVideoActive) pipPendingFromBrowserMenu = false }, 5_000L)
+        pendingBrowserMenuPipResult?.invoke(false, "PIP_REQUEST_REPLACED")
+        pendingBrowserMenuPipResult = onResult
+        mainHandler.postDelayed({
+            val pending = pendingBrowserMenuPipResult
+            if (pending === onResult) {
+                pendingBrowserMenuPipResult = null
+                pipPendingFromBrowserMenu = false
+                pending(false, "PIP_TIMEOUT")
+            }
+        }, 5_000L)
         val script = """
             (function() {
               var videos=[],roots=[document],seen=[];
@@ -1678,6 +1689,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
             val accepted = ratio != null && ratio.isFinite() && ratio in 0.42..2.39
             if (!accepted) {
                 pipPendingFromBrowserMenu = false
+                pendingBrowserMenuPipResult = null
                 onResult(false, response ?: "NO_RESPONSE")
                 return@evaluateJavascript
             }
@@ -1686,9 +1698,16 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
             val deadline = android.os.SystemClock.uptimeMillis() + 2500L
             val checkFullscreen = object : Runnable {
                 override fun run() {
-                    if (fullscreenVideoActive) onResult(true, null)
-                    else if (pipPendingFromBrowserMenu && android.os.SystemClock.uptimeMillis() < deadline) mainHandler.postDelayed(this, 100L)
-                    else { pipPendingFromBrowserMenu = false; onResult(false, "FULLSCREEN_TIMEOUT") }
+                    // fullscreenVideoActive is set at the start of onShowCustomView, before
+                    // the Surface is attached and its layout settles. Do not resolve success here:
+                    // showFullscreen completes this request after the deferred, single PiP entry.
+                    if (fullscreenVideoActive) return
+                    else if (android.os.SystemClock.uptimeMillis() < deadline) mainHandler.postDelayed(this, 100L)
+                    else {
+                        pipPendingFromBrowserMenu = false
+                        pendingBrowserMenuPipResult = null
+                        onResult(false, "FULLSCREEN_TIMEOUT")
+                    }
                 }
             }
             mainHandler.postDelayed(checkFullscreen, 100L)
@@ -1773,7 +1792,13 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
                         updateFullscreenPipParams(activity, autoEnter = true) {
                             mainHandler.postDelayed({
                                 if (destroyed || customView !== container || !container.isAttachedToWindow) return@postDelayed
-                                enterFullscreenPictureInPicture(activity, pipButton)
+                                enterFullscreenPictureInPicture(activity, pipButton) { entered ->
+                                    if (requestedFromBrowserMenu) {
+                                        val pending = pendingBrowserMenuPipResult
+                                        pendingBrowserMenuPipResult = null
+                                        pending?.invoke(entered, if (entered) null else "PIP_DENIED")
+                                    }
+                                }
                             }, 250L)
                         }
                     }, 350L)
@@ -1834,15 +1859,20 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
         }
     }
 
-    private fun enterFullscreenPictureInPicture(activity: Activity, button: TextView) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    private fun enterFullscreenPictureInPicture(activity: Activity, button: TextView, onResult: ((Boolean) -> Unit)? = null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            onResult?.invoke(false)
+            return
+        }
         button.visibility = View.INVISIBLE
         updateFullscreenPipParams(activity, autoEnter = true) { ratio ->
             try {
                 val entered = activity.enterPictureInPictureMode(buildPipParams(ratio, autoEnter = true))
                 if (!entered) button.visibility = View.VISIBLE
+                onResult?.invoke(entered)
             } catch (_: Throwable) {
                 button.visibility = View.VISIBLE
+                onResult?.invoke(false)
             }
         }
     }
