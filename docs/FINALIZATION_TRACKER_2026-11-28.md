@@ -556,3 +556,13 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Corrective implementation in this commit: make MaglevBrowserView own the one deferred fullscreen-surface PiP entry; keep a pending bridge result and resolve it only after the deferred Activity call returns accepted. MaglevWatchModule no longer invokes Activity PiP again for the browser-menu path. The direct helper remains only for the already-fullscreen path. Contract test asserts no duplicate browser-menu Activity call and that bridge success is delivered after the deferred entry.
 - Required next gate: fresh Actions for this exact commit, then device retest with actual video visible in PiP, playback/audio continuing, exit returning to browser, and no black/bottom-surface or stuck compact UI. Do not promote #702 baseline, merge PR #10, or release until runtime acceptance.
 - Other V3 gates remain open: PiP black/crop/device lifecycle; background MediaSession playback; browser media capture/recording (not supported yet); audio-only speed issue requires redacted Gate B diagnostics; media source detection/download queue/header preservation and Korean UI E2E.
+
+
+## #881 CI success — PiP single-entry correction candidate (2026-11-29)
+
+- Actions #881 completed SUCCESS on exact source commit `0f456bd42f565f98ae890bc255bae9585bc5aa92`: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46217717750
+- All 7 jobs passed: Rust tests, Contract tests, JS/typecheck/tests, ABI planning, ARM64 native build, APK build. No failed jobs. #881 is the latest candidate CI build; #880 remains rejected for user runtime PiP.
+- APK artifact `apks`: ID `15292407861`, size `59,189,984 bytes`, digest `sha256:4708e66a4b5c35c72a227f5c9211ec8ee37a4d39d8b6977f396efef7644cf0cc`. Artifact is available in the run's Artifacts section; do not assume device validation from CI.
+- Code correction serialized browser-menu PiP through the single delayed native fullscreen-surface transition and waits for Activity's accepted result. Contract tests passed. This is source/CI verification only.
+- **Current gate:** #881 Galaxy runtime acceptance is still PENDING. Need actual video visible in PiP, continuous audio/video, correct exit-to-browser, rotation/background lifecycle, and no black/cropped/stuck UI. #702 baseline protected; PR #10 remains Draft; no final release/merge before runtime gate.
+- V3 master and newer 2026-11-29 adoption matrix/product reference rechecked. PiP remains P0-4 incomplete until runtime E2E. Remaining gates: MediaSession background playback, audio-only speed diagnostics (redacted Gate B), browser capture/recording, media detection/MSE/HLS, Smart Connect/filter/site permissions, subtitles/player E2E and final release audit.
