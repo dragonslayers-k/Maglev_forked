@@ -143,6 +143,7 @@ async function main() {
   assert.ok(browserScreen.includes('notices.browser.drm'), 'browser routes DRM detections to the shared refusal notice');
   assert.ok(copy.includes("drm: 'DRM 보호 영상은 저장할 수 없습니다.'"), 'shared copy keeps the explicit DRM refusal in Korean');
   assert.ok(!browserScreen.includes('decryptDrm') && !browserScreen.includes('widevineDecrypt'), 'no DRM decryption adapter is shipped');
+  assert.ok(downloadMethod.includes('audio-only queued id=') && downloadMethod.includes('requestedConnections=') && downloadMethod.includes('formatId='), 'audio-only queue diagnostics must correlate the chosen format and requested connections with native download_id logs without logging URLs or secrets');
   console.log('test-youtube-intents: all assertions passed');
 }
 main().catch((e) => { console.error(e); process.exit(1); });
