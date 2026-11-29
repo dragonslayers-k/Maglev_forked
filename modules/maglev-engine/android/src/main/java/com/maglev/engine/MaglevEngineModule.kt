@@ -32,6 +32,7 @@ import com.maglev.engine.util.Json
 import com.maglev.engine.network.AppHttpRoute
 import com.maglev.engine.wireguard.WireGuardController
 import com.maglev.engine.youtube.YoutubeDownload
+import com.maglev.engine.player.MaglevMediaPlayerActivity
 import expo.modules.interfaces.permissions.PermissionsResponseListener
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
@@ -472,6 +473,29 @@ class MaglevEngineModule : Module() {
         }
         AsyncFunction("openStream") { url: String, mime: String, title: String, promise: Promise ->
             io(promise) { EngineHost.openStream(url, mime, title) }
+        }
+        AsyncFunction("openNativePlayer") { url: String, mime: String?, title: String?, referer: String?, userAgent: String?, promise: Promise ->
+            val c = context
+            val uri = runCatching { Uri.parse(url) }.getOrNull()
+            if (c == null) {
+                promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "앱 재생기를 시작할 수 없습니다."))
+            } else if (uri == null || (uri.scheme != "http" && uri.scheme != "https") || uri.host.isNullOrBlank() || uri.userInfo != null) {
+                promise.resolve(Json.failure("INVALID_SOURCE", "HTTP(S) 동영상 주소가 올바르지 않습니다."))
+            } else {
+                try {
+                    val intent = Intent(c, MaglevMediaPlayerActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .putExtra(MaglevMediaPlayerActivity.EXTRA_URL, url)
+                        .putExtra(MaglevMediaPlayerActivity.EXTRA_MIME, mime)
+                        .putExtra(MaglevMediaPlayerActivity.EXTRA_TITLE, title)
+                        .putExtra(MaglevMediaPlayerActivity.EXTRA_REFERER, referer)
+                        .putExtra(MaglevMediaPlayerActivity.EXTRA_USER_AGENT, userAgent)
+                    c.startActivity(intent)
+                    promise.resolve(mapOf("ok" to true))
+                } catch (e: Exception) {
+                    promise.resolve(Json.failure("PLAYER_UNAVAILABLE", "앱 재생기를 열지 못했습니다."))
+                }
+            }
         }
         AsyncFunction("version") { promise: Promise ->
             native(promise) { NativeCore.nativeVersion() }
