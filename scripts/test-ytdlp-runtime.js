@@ -1,6 +1,6 @@
 'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
 const read = (path) => fs.readFileSync(path, 'utf8');
 const native = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/YoutubeDownload.kt');
 const module = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt');
