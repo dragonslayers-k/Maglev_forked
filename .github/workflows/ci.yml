@@ -95,6 +95,11 @@ jobs:
       - name: Unit and contract tests
         run: npm test
 
+      - name: Validate upstream source monitor syntax and baselines
+        run: |
+          node --check scripts/check-upstream-sources.js
+          node scripts/test-upstream-source-monitor.js
+
       - name: Assistant tests
         run: npm run test:assistant
 

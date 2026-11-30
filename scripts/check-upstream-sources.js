@@ -9,6 +9,11 @@ const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
 function run(command, args) { return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore','pipe','pipe'], timeout: 90000 }).trim(); }
 function latestCommit(source) { const output = run('git', ['ls-remote', `https://github.com/${source.repository}.git`, source.ref]); const line = output.split(/\r?\n/).find((entry) => entry.trim()); if (!line) throw new Error(`No ref found for ${source.repository} ${source.ref}`); return line.split(/\s+/)[0]; }
 function latestReleaseInfo(source) {
+  if (source.mavenMetadataUrl) {
+    const xml = run('curl', ['-fsSL', source.mavenMetadataUrl]);
+    const match = xml.match(/<(?:release|latest)>([^<]+)<\\/(?:release|latest)>/);
+    return { tag: match ? `maven:${match[1]}` : null, assetDigests: {} };
+  }
   const url = `https://api.github.com/repos/${source.repository}/releases?per_page=100`;
   const args = ['-fsSL','-H','Accept: application/vnd.github+json','-H','X-GitHub-Api-Version: 2022-11-28'];
   if (token) args.push('-H', `Authorization: Bearer ${token}`);

@@ -153,8 +153,9 @@
       "repository": "JunkFood02/youtubedl-android",
       "ref": "refs/heads/master",
       "pinnedSha": "d7c6ea110e4c6191fe1958402a62e69fdaee6674",
-      "latestRelease": null,
-      "role": "Maglev's current Android yt-dlp runtime wrapper API and bundled runtime"
+      "latestRelease": "maven:0.18.1",
+      "role": "Maglev's current Android yt-dlp runtime wrapper API and bundled runtime",
+      "mavenMetadataUrl": "https://repo1.maven.org/maven2/io/github/junkfood02/youtubedl-android/library/maven-metadata.xml"
     }
   ],
   "nonGitEvidence": [

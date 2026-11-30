@@ -45,3 +45,10 @@
 ## youtubedl-android wrapper
 
 Maglev가 현재 의존하는 `JunkFood02/youtubedl-android` 저장소와 배포 버전도 독립 감시 대상으로 등록한다. 이 wrapper 업데이트는 YTDLnis helper package 업데이트와 별개다.
+
+
+## youtubedl-android Maven dependency check
+
+- Current Maglev dependency: `io.github.junkfood02.youtubedl-android:library:0.18.1`.
+- Maven Central metadata URL: `https://repo1.maven.org/maven2/io/github/junkfood02/youtubedl-android/library/maven-metadata.xml`.
+- The source HEAD and Maven published version are monitored independently; a Git commit without a published dependency is not silently treated as an available artifact.
