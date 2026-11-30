@@ -22,15 +22,6 @@
       "role": "Runtime manager, download UX, playlist, subtitles, metadata, package UX"
     },
     {
-      "id": "ytdlnis-packages",
-      "name": "YTDLnis runtime packages",
-      "repository": "deniscerri/ytdlnis-packages",
-      "ref": "refs/heads/main",
-      "pinnedSha": "c5190fa57251c7b434c0843d3bc8f51ba9049333",
-      "latestRelease": "ffmpeg-9.0.2",
-      "role": "Python/FFmpeg/Node/Deno/aria2c helper package releases"
-    },
-    {
       "id": "yt-dlp",
       "name": "yt-dlp",
       "repository": "yt-dlp/yt-dlp",
@@ -65,6 +56,105 @@
       "pinnedSha": "e7b3a3c118836e112620b1302a8ba1873ad4daac",
       "latestRelease": null,
       "role": "WireGuard Android integration and security changes"
+    },
+    {
+      "id": "python-runtime",
+      "name": "YTDLnis Python runtime package",
+      "repository": "deniscerri/ytdlnis-packages",
+      "ref": "refs/heads/main",
+      "pinnedSha": "c5190fa57251c7b434c0843d3bc8f51ba9049333",
+      "releasePrefix": "python-",
+      "latestRelease": "python-3.14.8",
+      "assetNames": {
+        "arm64-v8a": "app-python-arm64-v8a-release.apk",
+        "x86_64": "app-python-x86_64-release.apk"
+      },
+      "assetDigests": {
+        "arm64-v8a": "073430d0db34333a4a9d6b3e6801c3a00212f1a9632e05182c18165ab1ee1ca4",
+        "x86_64": "2fb33567ea2996c1e7aa83f6fa04353d7758e7731f90103e6d2bbe8695219e15"
+      },
+      "role": "Python runtime package version and architecture-specific helper APK assets"
+    },
+    {
+      "id": "ffmpeg-runtime",
+      "name": "YTDLnis FFmpeg runtime package",
+      "repository": "deniscerri/ytdlnis-packages",
+      "ref": "refs/heads/main",
+      "pinnedSha": "c5190fa57251c7b434c0843d3bc8f51ba9049333",
+      "releasePrefix": "ffmpeg-",
+      "latestRelease": "ffmpeg-9.0.2",
+      "assetNames": {
+        "arm64-v8a": "app-ffmpeg-arm64-v8a-release.apk",
+        "x86_64": "app-ffmpeg-x86_64-release.apk"
+      },
+      "assetDigests": {
+        "arm64-v8a": "9ddc402add0ca19c17ef562c025215bb3dd022d01f547b75bc3f6379bfd49066",
+        "x86_64": "41a1432c6cf5d2285b3c185053d70b17a5b9513fa5e9ea231b6a7019538b1d51"
+      },
+      "role": "FFmpeg/FFprobe helper APK version and ABI assets"
+    },
+    {
+      "id": "nodejs-runtime",
+      "name": "YTDLnis Node.js runtime package",
+      "repository": "deniscerri/ytdlnis-packages",
+      "ref": "refs/heads/main",
+      "pinnedSha": "c5190fa57251c7b434c0843d3bc8f51ba9049333",
+      "releasePrefix": "nodejs-",
+      "latestRelease": "nodejs-26.12.1",
+      "assetNames": {
+        "arm64-v8a": "app-nodejs-arm64-v8a-release.apk",
+        "x86_64": "app-nodejs-x86_64-release.apk"
+      },
+      "assetDigests": {
+        "arm64-v8a": "57d6928e5ae7f715b6ac2ba9b15795fba1901d114c9125844bfbfb9d35b53ac6",
+        "x86_64": "59732f645404da8eab408bd1c9a9502acf450155bda125ff598cbc5ad095c596"
+      },
+      "role": "Node.js EJS runtime helper APK version and ABI assets"
+    },
+    {
+      "id": "deno-runtime",
+      "name": "YTDLnis Deno runtime package",
+      "repository": "deniscerri/ytdlnis-packages",
+      "ref": "refs/heads/main",
+      "pinnedSha": "c5190fa57251c7b434c0843d3bc8f51ba9049333",
+      "releasePrefix": "deno-",
+      "latestRelease": "deno-2.7.7",
+      "assetNames": {
+        "arm64-v8a": "app-arm64-v8a-release.apk",
+        "x86_64": "app-x86_64-release.apk"
+      },
+      "assetDigests": {
+        "arm64-v8a": "835568431693dd49f210bb7e82592692fd82940696fe892f9ebcee1fe859e614",
+        "x86_64": "bf5dcf7e1f4c116e0bba0ebe76aad34784f1fee6265be5386f9c40def942aae5"
+      },
+      "role": "Deno EJS runtime helper APK version and ABI assets"
+    },
+    {
+      "id": "aria2c-runtime",
+      "name": "YTDLnis aria2c runtime package",
+      "repository": "deniscerri/ytdlnis-packages",
+      "ref": "refs/heads/main",
+      "pinnedSha": "c5190fa57251c7b434c0843d3bc8f51ba9049333",
+      "releasePrefix": "aria2c-",
+      "latestRelease": "aria2c-3.1.0",
+      "assetNames": {
+        "arm64-v8a": "app-aria2c-arm64-v8a-release.apk",
+        "x86_64": "app-aria2c-x86_64-release.apk"
+      },
+      "assetDigests": {
+        "arm64-v8a": "a28767b6588ffee767362e7d70e5cd3a212303f2ce6ac8a8e1e694ab765154e8",
+        "x86_64": "a29c9298a53905147a9e3892cd6aa9a4aa6e511846c6da9e10525d168643b3bf"
+      },
+      "role": "Optional aria2c helper APK version and ABI assets"
+    },
+    {
+      "id": "youtubedl-android",
+      "name": "youtubedl-android wrapper",
+      "repository": "JunkFood02/youtubedl-android",
+      "ref": "refs/heads/master",
+      "pinnedSha": "d7c6ea110e4c6191fe1958402a62e69fdaee6674",
+      "latestRelease": null,
+      "role": "Maglev's current Android yt-dlp runtime wrapper API and bundled runtime"
     }
   ],
   "nonGitEvidence": [

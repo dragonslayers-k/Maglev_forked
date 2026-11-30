@@ -29,3 +29,19 @@
 - 변경 감지 후 source → Maglev destination → compatibility/risk → tests → decision(Port/Defer/Reject)을 한국어로 기록한다.
 - 자동 동기화/자동 병합/무검증 APK 배포는 금지한다.
 - 각 검토는 commit/tag, release asset digest, dependency/license/security delta, 기존 기능 회귀, CI/device evidence를 남긴다.
+
+## YTDLnis helper APK별 독립 감시 (2026-11-30 기준)
+
+| 패키지 | 릴리즈 | ARM64 APK SHA-256 | x86_64 APK SHA-256 |
+|---|---|---|---|
+| Python | python-3.14.8 | 073430d0db34333a4a9d6b3e6801c3a00212f1a9632e05182c18165ab1ee1ca4 | 2fb33567ea2996c1e7aa83f6fa04353d7758e7731f90103e6d2bbe8695219e15 |
+| FFmpeg | ffmpeg-9.0.2 | 9ddc402add0ca19c17ef562c025215bb3dd022d01f547b75bc3f6379bfd49066 | 41a1432c6cf5d2285b3c185053d70b17a5b9513fa5e9ea231b6a7019538b1d51 |
+| Node.js | nodejs-26.12.1 | 57d6928e5ae7f715b6ac2ba9b15795fba1901d114c9125844bfbfb9d35b53ac6 | 59732f645404da8eab408bd1c9a9502acf450155bda125ff598cbc5ad095c596 |
+| Deno | deno-2.7.7 | 835568431693dd49f210bb7e82592692fd82940696fe892f9ebcee1fe859e614 | bf5dcf7e1f4c116e0bba0ebe76aad34784f1fee6265be5386f9c40def942aae5 |
+| aria2c | aria2c-3.1.0 | a28767b6588ffee767362e7d70e5cd3a212303f2ce6ac8a8e1e694ab765154e8 | a29c9298a53905147a9e3892cd6aa9a4aa6e511846c6da9e10525d168643b3bf |
+
+릴리즈 태그가 새로 바뀌지 않아도 같은 태그의 ARM64/x86_64 APK digest가 달라지면 변경으로 판정한다. 릴리즈 목록의 최신 항목 하나만 비교하지 않고 Python/FFmpeg/Node.js/Deno/aria2c 각각의 prefix를 찾아 비교한다. 위 digest는 GitHub Releases API의 asset digest 값이다.
+
+## youtubedl-android wrapper
+
+Maglev가 현재 의존하는 `JunkFood02/youtubedl-android` 저장소와 배포 버전도 독립 감시 대상으로 등록한다. 이 wrapper 업데이트는 YTDLnis helper package 업데이트와 별개다.
