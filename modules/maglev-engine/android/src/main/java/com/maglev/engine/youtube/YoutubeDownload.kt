@@ -80,7 +80,7 @@ object YoutubeDownload {
             "ok" to true,
             "version" to currentYtDlpVersion(app),
             "wrapperVersion" to YTDLP_WRAPPER_VERSION,
-            "supportedChannels" to listOf("stable", "nightly", "master"),
+            "supportedChannels" to listOf("stable"),
         )
     } catch (error: Throwable) {
         rethrowFatal(error)
@@ -94,11 +94,11 @@ object YoutubeDownload {
      */
     @Synchronized
     fun updateRuntime(context: Context, channelName: String): Map<String, Any?> {
+        // Stable-only policy: reject prerelease channels at the native boundary too.
+        // UI filtering alone is not a security/consistency boundary.
         val channel = when (channelName.lowercase()) {
             "stable" -> YoutubeDL.UpdateChannel.STABLE
-            "nightly" -> YoutubeDL.UpdateChannel.NIGHTLY
-            "master" -> YoutubeDL.UpdateChannel.MASTER
-            else -> return Json.failure("INVALID_ARGUMENT", "지원하지 않는 yt-dlp 업데이트 채널입니다.")
+            else -> return Json.failure("INVALID_ARGUMENT", "Stable 정식 yt-dlp 업데이트만 허용됩니다.")
         }
         return try {
             val app = context.applicationContext
