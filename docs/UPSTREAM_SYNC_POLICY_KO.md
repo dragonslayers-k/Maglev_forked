@@ -86,3 +86,19 @@
 ## 9. 라이선스
 
 원본 Maglev의 GPL-3.0 라이선스와 저작권 고지를 유지합니다. 원본 변경분을 반영할 때도 출처와 변경 이력을 보존합니다. 별도 라이브러리나 코드가 추가되면 라이선스 호환성과 고지 의무를 먼저 확인합니다.
+
+
+## 10. 추가 원천 프로젝트 업데이트 감시
+
+기존 정책은 Maglev upstream만 감시했으므로 사용자의 추가 요구를 충족하지 못한다. 적용 대상 및 업데이트 방법은 docs/UPSTREAM_SOURCE_REGISTRY_KO.md로 확장한다.
+
+- YTDLnis app: deniscerri/ytdlnis
+- YTDLnis runtime helper packages: deniscerri/ytdlnis-packages
+- yt-dlp: yt-dlp/yt-dlp
+- UMD design/contracts: dragonslayers-k/Unified-Media-Downloader
+- Media3: androidx/media
+- Android platform: PiP, media foreground service, SAF, package installation behavior
+- WireGuard upstream: WireGuard/wireguard-android 및 현재 native patchset
+- Barrel / MPMux / LJ: 원본 URL과 license가 확정된 경우에만 revision monitoring. APK static analysis만으로 소스코드 복사를 허용하지 않는다.
+
+월간 1일 09:00 KST 외에 YouTube extractor/runtime와 AndroidX Media3의 중요한 stable/security update는 긴급 검토할 수 있다. 자동 merge와 자동 배포는 하지 않으며 source revision, asset SHA/signature/ABI, compatibility tests, port/defer decision을 한국어 기록으로 남긴다.

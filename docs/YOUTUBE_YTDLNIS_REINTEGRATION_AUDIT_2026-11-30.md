@@ -1,0 +1,77 @@
+# YouTube / YTDLnis 재통합 코드 감사 — 2026-11-30
+
+## 감사 범위
+
+- Maglev: YoutubeDownload.kt, NewPipeYoutube.kt, app/youtube-download.tsx, Android module Gradle dependencies, AppUpdater.kt, app/settings/updates.tsx
+- YTDLnis: RuntimeManager.kt, YTDLUpdater.kt, core/packages/PackageBase.kt, Python.kt, FFmpeg.kt, NodeJS.kt, Deno.kt, QuickJS.kt, YTDLPUtil.kt, packages UI, BGUtils PO Token generator
+- YTDLnis package repository: deniscerri/ytdlnis-packages
+- UMD source map: docs/SOURCE_CODE_PORTING_MAP_KO.csv; Android integration decision: docs/YTDLP_ANDROID_INTEGRATION_DECISION_KO.md
+
+## #902 / #904 왜 동일하게 고장났는가
+
+#904 run 46412336070은 CI 전체 성공이지만 source commit 4546103은 tracker 문서만 변경했다. APK의 앱 코드가 #902와 같았으므로 새 기능 수정은 없었다. CI green은 실행 가능 기능 증거가 아니었다.
+
+Maglev current YouTube path:
+
+1. prepareYtDlp()는 현재 앱에 번들된 youtubedl-android 0.18.1만 초기화한다.
+2. requestFor()는 모든 조회 요청에 --no-playlist를 붙인다.
+3. info()는 YouTube player client를 순차적으로 조회한다.
+4. NewPipe는 yt-dlp 전체 결과가 비었을 때만 사용되고, helper 자체도 video와 audio가 모두 있어야 결과를 반환한다.
+5. format dedup은 provider/client가 아니라 formatId만 사용한다.
+6. 화면은 format selector의 단순화된 흐름이며 YTDLnis의 패키지 설정, playlist selection, processing, subtitle/metadata options, worker controls와 동등하지 않다.
+
+특히 4번의 결합 때문에 yt-dlp가 video format은 반환하고 audio-only format은 반환하지 않는 경우, NewPipe가 오디오 형식을 제공할 수 있어도 fallback이 호출되지 않았다. 사용자의 오디오 다운로드 실패와 일치하는 구조적 결함 후보이며, 실제 사이트별 재현은 이번 CI + emulator test 이후 확인해야 한다.
+
+## YTDLnis에서 이식해야 할 원천 구조
+
+| YTDLnis 원천 | 기능 | Maglev 대상 | 금지/주의 |
+|---|---|---|---|
+| RuntimeManager.kt | Python + yt-dlp process, PATH/LD_LIBRARY_PATH, SSL, killable process, JS runtime 연결 | YtdlpRuntimeManager + native adapter | 두 번째 Transfer DB/queue 금지 |
+| core/packages/PackageBase.kt | bundled/downloaded/helper APK, ABI별 release 목록, 설치 상태, 추출 | RuntimePackageManager | raw executable 다운로드/실행으로 Android SDK 정책 우회 금지 |
+| Python.kt | CPython 패키지 | Python package provider | curl-cffi / TLS impersonation 호환성 검증 |
+| FFmpeg.kt | FFmpeg binary + FFprobe | 기존 후처리/MP4 mux 경로 연결 | FFmpegKit과 실행 파일 경로를 혼동하지 않음 |
+| NodeJS.kt, Deno.kt, QuickJS.kt | yt-dlp EJS JavaScript runtime | JS challenge runtime selector | DNS/CA/library path 검증 |
+| YTDLUpdater.kt | 별도 yt-dlp version update | background update service | active process 교체 방지 및 rollback |
+| YTDLPUtil.kt | JSONL metadata, playlist, format, subtitle, chapter, metadata | typed extraction DTO + parser | raw CLI string UI 금지 |
+| BgUtilsPoTokenGeneratorService | YouTube PO Token 생성 보조 | isolated provider module | token/cookie/URL 로그 금지 |
+| PackagesFragment.kt | package update/list/install UI | Settings > Downloader Runtime | signature/SHA/ABI compatibility gate |
+
+YTDLnis helper APK는 package binary/libs를 앱이 안전하게 사용하는 방식이다. 이를 무검증 바이너리 다운로드로 축약하면 Android 10+ 실행 제약 및 공급망 보안 문제가 생긴다. helper APK signature, digest, ABI, version, origin, install status, active process handoff/rollback이 있어야 한다.
+
+## 기존 Maglev 자산 유지
+
+- YouTube 형식 선택 UI와 YoutubeDownload.add()가 호출하는 기존 EngineHost.addDownload()를 보존한다.
+- EngineHost는 다운로드/전송 작업의 단일 상태·ID·취소·이력 소유자로 유지한다.
+- yt-dlp process는 extraction worker로 사용하고, 결과 stream/파일을 같은 task coordinator에 전달한다.
+- Direct/Range, HLS/DASH, Torrent, WireGuard, SAF 및 browser shell은 이번 YTDLnis runtime 도입만을 이유로 교체하지 않는다.
+- NewPipe는 보조 provider로 남기고, primary yt-dlp의 누락 media kind만 보완한다. 사용자 선택한 format을 조용히 낮추지 않는다.
+
+## 이번 좁은 수정
+
+- YoutubeFormatFallback.kt: missingKinds, supplementMissingKinds, deduplicateByProviderAndFormat.
+- YoutubeDownload.info(): yt-dlp가 한 종류라도 놓쳤으면 한 번만 NewPipe를 요청하고 missing kind만 합친다. NewPipe의 partial response를 허용한다.
+- YoutubeFormatFallbackTest.kt: 4가지 단위 테스트.
+- scripts/test-youtube-format-selector.js: 코드 연결 및 provider-aware aggregation 정적 계약 검사.
+
+이 수정은 아직 Actions에서 검증되지 않았다. 실제 audio-only download가 사용자 사이트에서 성공한다는 선언도 하지 않는다.
+
+## YTDLnis-style 기능 수용 기준
+
+1. 동일 URL / 동일 네트워크 / 동일 ARM64 기기에서 YTDLnis와 Maglev의 metadata cold/warm latency를 기록하고 median/P95를 비교한다.
+2. Video/audio format inventory, codec/container, resolution/FPS, audio bitrate, exact vs estimated size를 일관되게 노출한다.
+3. Audio-only, video-only, separate A/V merge, FFmpeg availability, output extension/container 검증.
+4. Playlist single item / selected items / full playlist 및 batch enqueue.
+5. Manual/automatic Korean subtitles, subtitle-only export, language/format selection.
+6. Thumbnail, metadata, chapter, filename/template 및 post-processing options.
+7. Progress bytes/speed/ETA, cancel process tree, retry, resumable terminal states, error diagnostics.
+8. Runtime package screen: bundled/installed/latest version, release history, ABI-specific package, install/uninstall/rollback, digest/signature checks.
+9. yt-dlp/EJS/Python/FFmpeg/Node/Deno/curl-cffi/PO Token provider version compatibility tests.
+10. 모든 다운로드 작업은 기존 EngineHost에 등록하고 output validator 이후 Storage/Library에 commit한다.
+
+## Self-verification policy
+
+- CI jobs may build APKs, but an artifact is not user-candidate until APK is installed and core flows run on a managed emulator.
+- Emulator tests must run on the same source SHA as the ARM64 APK; report-only/skip is a failed release gate.
+- Test at least app cold-start, browser media detection, download add/progress/cancel/complete. YouTube audio-only and PiP/background end-to-end tests will be added as their runtime/player modules land.
+- Add a separate integration test for runtime package update; never update an active extractor process.
+- If no emulator run is available or tests fail, do not send the APK to the user for manual verification.

@@ -172,8 +172,8 @@ jobs:
     if: ${{ !cancelled() && needs.reuse.outputs.found != 'true' }}
     uses: ./.github/workflows/_rust-android.yml
     with:
-      # Build the user-facing ARM64 APK only; other ABIs are opt-in builds.
-      abis: 'arm64-v8a'
+      # Build ARM64 for users and x86_64 strictly for blocking emulator verification.
+      abis: 'arm64-v8a,x86_64'
 
   apk:
     name: Build APK
@@ -181,11 +181,12 @@ jobs:
     needs: [rust-android, rust-test, js, contracts]
     if: ${{ !cancelled() && needs.rust-android.result == 'success' && needs.rust-test.result == 'success' && needs.js.result == 'success' && needs.contracts.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       GRADLE_OPTS: "-Xmx4g -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.caching=true"
-      # Build and publish only the user-facing ARM64 APK by default. Other ABIs can be built explicitly.
-      MAGLEV_ABIS: 'arm64-v8a'
+      # Build ARM64 for release and x86_64 for the mandatory emulator gate; only ARM64 is uploaded.
+      MAGLEV_ABIS: 'arm64-v8a,x86_64'
 
     steps:
       - name: Checkout repository
@@ -383,12 +384,47 @@ jobs:
           cd android
           ./gradlew :maglev-engine:testDebugUnitTest --stacktrace
 
+      # A green compile is not release evidence. Install the exact x86_64 split from this
+      # source SHA in a managed emulator and run the core app flows before exposing ARM64.
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Install x86_64 APK and run blocking emulator E2E
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            set -euo pipefail
+            adb shell settings put global hide_error_dialogs 1
+            adb install -r android/app/build/outputs/apk/release/app-x86_64-release.apk
+            adb shell dumpsys package com.maglev | grep -E "versionCode|versionName" || true
+            maestro test .maestro/ --format junit --output maestro-report.xml --debug-output maestro-debug --flatten-debug-output
+
+      - name: Upload emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-evidence
+          path: |
+            maestro-report.xml
+            maestro-debug/
+          if-no-files-found: ignore
+          retention-days: 7
+
       # Upload only after every validation in this APK job passes; no artifact from a failing build.
-      - name: Upload APKs
+      - name: Upload user-facing ARM64 APK (only after emulator E2E passes)
         uses: actions/upload-artifact@v7
         with:
           name: apks
-          path: android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/release/app-arm64-v8a-release.apk
           if-no-files-found: error
           retention-days: 7
 

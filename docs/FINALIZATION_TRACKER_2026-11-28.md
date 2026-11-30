@@ -621,3 +621,23 @@ Do not continue document-only “feature progress.” Next source commits must f
 - #902 user-installed result: YouTube download broken; audio download unavailable; PiP/background still fail; browser recording not supported and app tells user to manually inspect direct/HLS/DASH. Therefore USER ACCEPTANCE FAIL; #902 not final candidate. No request to reinstall same build.
 - Revised detailed gates and approved source-specific plan: docs/MAGLEV_INCREMENTAL_REINFORCEMENT_PLAN_FROM_UMD_2026-11-30.md (commit 56449bc70ca1e6d26145d4e58adfa9c65d8897b4).
 - Next implementation order changed: first restore existing YouTube/audio path (regression gate) → implement YTDLnis-style dedicated source flow/runtime capability → Barrel browser feature inventory and high-value port → MediaSessionService/PiP/background/Korean subtitles → browser capture/MSE/HLS Live → final device acceptance. No final release until all user-reported #902 failures are closed.
+
+
+## #904 설치 결과 원인 감사 및 YouTube 오디오 회귀 1차 수정 — 2026-11-30
+
+- **#904 Actions SUCCESS**: run ID `46412336070`, source commit `45461036341f6fe49b44e16a4ab7fdb4e1e2e986`. CI의 JS/Contract/Rust/ABI/ARM64/APK build·sign/version·upload는 통과했으나, commit tree 비교 결과 앱 소스 변경은 없고 `docs/FINALIZATION_TRACKER_2026-11-28.md`만 갱신된 문서 전용 빌드였다. #902 소스와 앱 실행 코드가 동일하므로 #904가 사용자 보고 기능을 고칠 수 없었다. 사용자 설치 결과도 YouTube/오디오/PiP/백그라운드/녹화 모두 실패로 기록한다. #904 APK는 새 기능 후보가 아니다.
+- **YTDLnis 핵심 코드 대조**:
+  - Maglev `YoutubeDownload.kt`는 `youtubedl-android 0.18.1` 번들 런타임 초기화에 고정되어 있고, 별도 Python/FFmpeg/Node/Deno/yt-dlp 패키지 버전 관리자 및 패키지 helper APK 업데이트 UI가 없다.
+  - `requestFor()`가 모든 조회 요청에 `--no-playlist`를 고정하므로 재생목록 선택/일괄 다운로드는 현재 구현 범위 밖이다. 이 옵션을 단순 삭제하지 말고 playlist metadata/flat entries/사용자 선택/enqueue 계약을 먼저 구현한다.
+  - 기존 `newPipeFallback()`는 NewPipe 결과에 video와 audio가 모두 있어야만 반환했다. `info()`는 yt-dlp choices가 완전히 비었을 때만 NewPipe를 호출했다. 따라서 yt-dlp가 video만 반환하면 audio가 누락돼도 fallback이 실행되지 않았다.
+  - 기존 deduplication은 `formatId`만 key로 사용해 player client별 동종 ID를 한 항목으로 축약했다. 이 앱의 format selector는 provider/client도 선택 identity에 사용하므로 native aggregation과 일치하지 않았다.
+  - 현재 `AppUpdater`는 앱 APK 업데이트 전용이며 runtime package updater가 아니다. `목록 업데이트` 화면은 광고/검색 목록 갱신이므로 YTDLnis의 Python/FFmpeg/Node/Deno 패키지 관리와 혼동하면 안 된다.
+- **실제 코드 변경**:
+  - `YoutubeFormatFallback` helper 추가: yt-dlp가 제공하지 않은 media kind(video/audio)만 NewPipe 결과로 보충. 기존 yt-dlp 형식은 대체하지 않는다.
+  - format dedup key를 `playerClient + formatId`로 변경하여 서로 다른 client 제공 형식을 보존한다.
+  - NewPipe가 partial result만 제공해도 후보로 반환하게 하고, 이미 한 번 실행한 fallback을 빈 결과 경로에서 재호출하지 않도록 수정한다.
+  - Kotlin unit test 4개 추가: audio-only supplement, primary 완전 시 fallback 금지, provider별 format ID 보존/중복 축약, empty primary 보충.
+  - JS source contract test도 partial fallback·missing-kind-only·provider-key 동작을 검사하도록 확장한다.
+- **현재 수정의 한계**: 이것은 YouTube 오디오 후보 누락 경로의 좁은 회귀 수정이다. YTDLnis UI/UX, 새 runtime/package manager, curl-cffi/Python, Node/Deno/EJS, PO Token provider, playlist, Korean subtitle, 전체 옵션/worker parity가 완료됐다는 뜻이 아니다. PiP/MediaSession/background, Barrel browser, MSE/HLS Live, browser recording도 계속 미완료다.
+- **신규 APK 차단 규칙 및 CI 변경**: app source diff → JS/Rust/Kotlin tests → Android build/sign/version → 동일 SHA의 x86_64 APK emulator install → Maestro core flows가 전부 통과해야 ARM64 APK artifact를 업로드한다. emulator test skip/report-only/fail이면 APK upload step에 도달하지 못한다. emulator-evidence는 성공/실패 관계없이 따로 업로드한다.
+- **다음 단계**: (1) 이번 변경 CI/Kotlin tests와 blocking emulator 확인, (2) YTDLnis runtime/package-manager architecture를 독립 모듈로 포팅하는 격리 구현, (3) YTDLnis-style download flow를 기존 EngineHost로 연결. 최종 release는 사용자 실기기 전 항목 통과 뒤에만 허용한다.
