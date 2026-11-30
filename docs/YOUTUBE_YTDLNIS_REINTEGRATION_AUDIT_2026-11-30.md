@@ -75,3 +75,14 @@ YTDLnis helper APK는 package binary/libs를 앱이 안전하게 사용하는 �
 - Test at least app cold-start, browser media detection, download add/progress/cancel/complete. YouTube audio-only and PiP/background end-to-end tests will be added as their runtime/player modules land.
 - Add a separate integration test for runtime package update; never update an active extractor process.
 - If no emulator run is available or tests fail, do not send the APK to the user for manual verification.
+
+## Follow-up: exact audio-only DASH manifest — 2026-11-30
+
+The first fallback patch only repaired a missing audio row in a partial extractor inventory. A second failure existed after selection: format normalization accepts `url` OR `manifestUrl`, while the audio-only enqueue path required a non-empty direct `url`. A manifest-only row could appear selectable and fail at enqueue.
+
+Current patch:
+- Keep normal direct audio URLs on the existing Range engine.
+- Route a manifest-only audio selection through the existing stream probe.
+- Only allow DASH audio-only manifest selection, and require the requested yt-dlp format ID to match a representation whose height is null (audio adaptation only).
+- Do not choose a different format, video representation, or approximate bitrate silently.
+- HLS audio-only manifest remains an explicit unsupported state until output extension/container is returned from the native resolver and tested.
