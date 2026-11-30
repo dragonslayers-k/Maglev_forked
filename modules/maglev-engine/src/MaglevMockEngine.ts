@@ -50,6 +50,9 @@ import type {
   UpdateNetwork,
   UrlProbe,
   YouTubeInfo,
+  YtDlpRuntimeStatus,
+  YtDlpRuntimeUpdate,
+  YtDlpUpdateChannel,
 } from './MaglevEngine.types.ts';
 import { HEALTH_TAGS, subtitleError } from './MaglevEngine.types.ts';
 import { blocksChanged } from './blocksDiff.ts';
