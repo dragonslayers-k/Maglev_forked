@@ -1,0 +1,95 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { maglevEngine, type YtDlpRuntimeStatus, type YtDlpUpdateChannel } from 'maglev-engine';
+import { Button, ListRow, SectionHeader } from '../../components/ui';
+import { Caption, Card, SettingsPage } from '../../components/settings/SettingsParts';
+
+const CHANNELS: readonly { value: YtDlpUpdateChannel; label: string }[] = [
+  { value: 'stable', label: '안정 버전' },
+  { value: 'nightly', label: 'Nightly 시험판' },
+  { value: 'master', label: 'Master 최신 커밋' },
+];
+
+export default function YtDlpRuntimeSettings() {
+  const [runtime, setRuntime] = useState<YtDlpRuntimeStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState<YtDlpUpdateChannel | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await maglevEngine.getYtDlpRuntime();
+      if (result.ok) setRuntime(result);
+      else setError(result.message || 'yt-dlp 버전을 확인하지 못했습니다.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'yt-dlp 버전을 확인하지 못했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const update = useCallback(async (channel: YtDlpUpdateChannel) => {
+    if (updating) return;
+    setUpdating(channel);
+    setMessage(null);
+    setError(null);
+    try {
+      const result = await maglevEngine.updateYtDlpRuntime(channel);
+      if (!result.ok) {
+        setError(result.message || 'yt-dlp 업데이트에 실패했습니다.');
+      } else {
+        setRuntime((current) => current ? { ...current, version: result.version } : current);
+        setMessage(result.status === 'ALREADY_UP_TO_DATE'
+          ? '선택한 채널은 이미 최신 버전입니다.'
+          : 'yt-dlp 실행 파일 업데이트를 완료했습니다.');
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'yt-dlp 업데이트에 실패했습니다.');
+    } finally {
+      setUpdating(null);
+      await refresh();
+    }
+  }, [refresh, updating]);
+
+  return (
+    <SettingsPage title="YouTube 추출기">
+      <SectionHeader title="현재 런타임" />
+      <Card>
+        <ListRow title="yt-dlp 버전" subtitle={loading ? '확인 중…' : runtime?.version || '확인 불가'} />
+        <ListRow title="Android 실행 래퍼" subtitle={runtime ? `youtubedl-android ${runtime.wrapperVersion}` : '확인 중…'} />
+      </Card>
+      <Caption>
+        이 화면은 현재 내장 yt-dlp 실행 파일만 별도로 갱신합니다. Maglev 앱 APK는 업데이트하지 않습니다.
+      </Caption>
+      <SectionHeader title="업데이트 채널" />
+      <Card>
+        {CHANNELS.map((channel) => (
+          <Button
+            key={channel.value}
+            label={updating === channel.value ? channel.label + ' 확인 중…' : channel.label + ' 업데이트'}
+            variant={channel.value === 'stable' ? 'primary' : 'secondary'}
+            loading={updating === channel.value}
+            disabled={loading || updating !== null}
+            onPress={() => void update(channel.value)}
+            fullWidth
+          />
+        ))}
+      </Card>
+      {message ? <Caption>{message}</Caption> : null}
+      {error ? <Caption tone="warning">{error}</Caption> : null}
+      <Button label="버전 다시 확인" variant="ghost" loading={loading} disabled={updating !== null} onPress={() => void refresh()} fullWidth />
+      <Caption tone="warning">
+        Nightly와 Master는 안정 버전보다 불안정할 수 있습니다. 문제가 발생하면 안정 버전으로 다시 갱신하세요.
+      </Caption>
+      <Caption>
+        현재 단계에서는 Python·FFmpeg·Node.js·Deno helper 패키지별 업데이트는 아직 별도 관리되지 않습니다. 해당 패키지 관리자는 후속 이식 대상입니다.
+      </Caption>
+    </SettingsPage>
+  );
+}

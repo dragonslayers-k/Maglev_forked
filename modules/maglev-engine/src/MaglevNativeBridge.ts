@@ -1,5 +1,5 @@
 import { Platform, requireOptionalNativeModule } from 'expo-modules-core';
-import type { YouTubeInfo,
+import type { YtDlpRuntimeStatus, YtDlpRuntimeUpdate, YtDlpUpdateChannel, YouTubeInfo,
   ActiveBlock,
   AddTorrentOptions,
   Detail,
@@ -169,7 +169,7 @@ function cleanBlocks(raw: unknown): ActiveBlock[] {
  */
 const USER_ACTION_METHODS: readonly string[] = [
   // Add flow (a paste, share, search or feed add, including the preflight lookups)
-  'addTorrent', 'addDownload', 'addYouTubeDownload', 'resolveMetadata', 'probeUrl', 'probeStream',
+  'addTorrent', 'addDownload', 'addYouTubeDownload', 'updateYtDlpRuntime', 'resolveMetadata', 'probeUrl', 'probeStream',
   // Torrents
   'pause', 'resume', 'resumeAnyway', 'recheck', 'pauseAll', 'resumeAll', 'delete',
   'setIncludedFiles', 'setFilePriorities', 'removeFiles', 'resolveFiles', 'setHealth', 'scanFileHealth',
@@ -183,7 +183,7 @@ const USER_ACTION_METHODS: readonly string[] = [
   'runFeedCheckNow',
 ];
 export const READ_METHODS: readonly string[] = [
-  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
+  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'getYtDlpRuntime', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
   'shareExportedTorrent', 'getFreeSpace', 'applyConfig', 'getEffectiveConfig', 'exportDebugLog', 'shareDebugLog', 'getPieceBitfield', 'streamUrl',
   'version', 'pickDownloadFolder', 'pickFolder', 'getPlaybackSupport', 'getStorageStatus', 'openFile', 'shareFile',
   'openFolder', 'openDownloadFolder', 'openDownload', 'shareDownload', 'getActiveBlocks', 'getNetworkState',
@@ -681,6 +681,12 @@ export class MaglevEngineBridge implements MaglevEngineApi {
   }
   public getYouTubeInfo(url: string): Promise<EngineResult<YouTubeInfo>> {
     return this.route('getYouTubeInfo', url);
+  }
+  public getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>> {
+    return this.route('getYtDlpRuntime');
+  }
+  public updateYtDlpRuntime(channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>> {
+    return this.route('updateYtDlpRuntime', channel);
   }
   public addYouTubeDownload(url: string, formatId: string, playerClient: string, formatKind: 'video' | 'audio', audioBitrateKbps?: number | null, outputContainer = 'original'): Promise<EngineResult<{ id: string }>> {
     return this.route('addYouTubeDownload', url, formatId, playerClient, formatKind, audioBitrateKbps ?? null, outputContainer);

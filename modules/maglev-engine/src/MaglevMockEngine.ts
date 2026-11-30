@@ -859,6 +859,12 @@ export class MaglevMockEngine implements MaglevEngineApi {
   public getYouTubeInfo(_url: string): Promise<EngineResult<YouTubeInfo>> {
     return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'YouTube extraction is available on Android only.' });
   }
+  public getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>> {
+    return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'yt-dlp runtime management is available on Android only.' });
+  }
+  public updateYtDlpRuntime(_channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>> {
+    return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'yt-dlp runtime updates are available on Android only.' });
+  }
   public enterBrowserPictureInPicture(_aspectRatio: number): Promise<EngineResult> {
     return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'Picture-in-picture is available on Android only.' });
   }

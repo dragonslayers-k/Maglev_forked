@@ -172,6 +172,15 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "Lists",
   ),
 
+  // YouTube extraction runtime
+  e(
+    "ytdlp-runtime-version",
+    "YouTube 추출기 버전",
+    "ytdlp-runtime",
+    "YouTube 추출기",
+    ["yt-dlp", "youtube", "runtime", "extractor", "version", "update", "stable", "nightly", "master", "패키지"],
+  ),
+
   // Subtitles
   e(
     "subtitles-enabled",

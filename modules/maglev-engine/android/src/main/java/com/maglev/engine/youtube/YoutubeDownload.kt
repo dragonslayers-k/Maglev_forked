@@ -25,6 +25,7 @@ import kotlin.math.abs
  */
 object YoutubeDownload {
     private const val TAG = "MaglevYouTube"
+    private const val YTDLP_WRAPPER_VERSION = "0.18.1"
     private val formatIdPattern = Regex("^[A-Za-z0-9._-]{1,64}$")
     private val PLAYER_CLIENTS = listOf("android_vr", "web_safari", "web_embedded")
 
@@ -68,6 +69,53 @@ object YoutubeDownload {
             "thumbnail" to ("https://i.ytimg.com/vi/" + link.videoId + "/hqdefault.jpg"),
             "formats" to formats,
         )
+    }
+
+    /** Read-only status query. It deliberately performs no network update. */
+    @Synchronized
+    fun runtimeStatus(context: Context): Map<String, Any?> = try {
+        val app = context.applicationContext
+        prepareYtDlp(app)
+        linkedMapOf(
+            "ok" to true,
+            "version" to currentYtDlpVersion(app),
+            "wrapperVersion" to YTDLP_WRAPPER_VERSION,
+            "supportedChannels" to listOf("stable", "nightly", "master"),
+        )
+    } catch (error: Throwable) {
+        rethrowFatal(error)
+        Log.e(TAG, "Failed to read yt-dlp runtime status", error)
+        Json.failure("YTDLP_RUNTIME_UNAVAILABLE", "YouTube 다운로드 런타임 상태를 확인하지 못했습니다.")
+    }
+
+    /**
+     * Explicit yt-dlp binary update. The monitor serializes this with metadata extraction and
+     * add-time URL resolution, so an active extractor is never replaced mid-operation.
+     */
+    @Synchronized
+    fun updateRuntime(context: Context, channelName: String): Map<String, Any?> {
+        val channel = when (channelName.lowercase()) {
+            "stable" -> YoutubeDL.UpdateChannel.STABLE
+            "nightly" -> YoutubeDL.UpdateChannel.NIGHTLY
+            "master" -> YoutubeDL.UpdateChannel.MASTER
+            else -> return Json.failure("INVALID_ARGUMENT", "지원하지 않는 yt-dlp 업데이트 채널입니다.")
+        }
+        return try {
+            val app = context.applicationContext
+            prepareYtDlp(app)
+            val status = YoutubeDL.getInstance().updateYoutubeDL(app, channel)
+            linkedMapOf(
+                "ok" to true,
+                "version" to currentYtDlpVersion(app),
+                "wrapperVersion" to YTDLP_WRAPPER_VERSION,
+                "channel" to channelName.lowercase(),
+                "status" to (status?.name ?: "UNKNOWN"),
+            )
+        } catch (error: Throwable) {
+            rethrowFatal(error)
+            Log.e(TAG, "yt-dlp runtime update failed on channel=" + channelName.lowercase(), error)
+            Json.failure("YTDLP_UPDATE_FAILED", "yt-dlp 업데이트에 실패했습니다. 네트워크와 저장 공간을 확인하세요.")
+        }
     }
 
     private fun currentYtDlpVersion(context: Context): String =
@@ -128,6 +176,7 @@ object YoutubeDownload {
         return value
     }
 
+    @Synchronized
     fun info(context: Context, rawUrl: String): Map<String, Any?> {
         val forceYtDlp = runCatching { Uri.parse(rawUrl).getQueryParameter("maglev_ytdlp") == "1" }.getOrDefault(false)
         val link = YouTubeUrl.parse(rawUrl)
@@ -231,6 +280,7 @@ object YoutubeDownload {
         }
     }
 
+    @Synchronized
     fun add(context: Context, rawUrl: String, formatId: String, playerClient: String, formatKind: String, audioBitrateKbps: Double? = null, outputContainer: String = "original"): Map<String, Any?> {
         val link = YouTubeUrl.parse(rawUrl)
         val sourceUrl = link?.canonicalUrl ?: httpMediaUrl(rawUrl)

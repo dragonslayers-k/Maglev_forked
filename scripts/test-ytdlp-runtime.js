@@ -1,0 +1,24 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const read = (path) => fs.readFileSync(path, 'utf8');
+const native = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/YoutubeDownload.kt');
+const module = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt');
+const types = read('modules/maglev-engine/src/MaglevEngine.types.ts');
+const bridge = read('modules/maglev-engine/src/MaglevNativeBridge.ts');
+const mock = read('modules/maglev-engine/src/MaglevMockEngine.ts');
+const screen = read('app/settings/ytdlp-runtime.tsx');
+const settings = read('app/(tabs)/settings.tsx');
+const index = read('utils/settingsIndex.ts');
+
+assert.ok(native.includes('YoutubeDL.getInstance().updateYoutubeDL(app, channel)'), 'native update must use the wrapper updater');
+assert.ok(native.includes('YoutubeDL.UpdateChannel.STABLE') && native.includes('YoutubeDL.UpdateChannel.NIGHTLY') && native.includes('YoutubeDL.UpdateChannel.MASTER'), 'stable/nightly/master channels must map explicitly');
+assert.ok(native.includes('fun info(') && native.includes('fun add(') && (native.match(/@Synchronized/g) || []).length >= 3, 'update must be serialized against extraction');
+assert.ok(module.includes('AsyncFunction("getYtDlpRuntime")') && module.includes('AsyncFunction("updateYtDlpRuntime")'), 'native functions must be registered');
+assert.ok(types.includes('getYtDlpRuntime()') && types.includes('updateYtDlpRuntime(channel: YtDlpUpdateChannel)'), 'typed API must expose status and update');
+assert.ok(bridge.includes("this.route('getYtDlpRuntime')") && bridge.includes("this.route('updateYtDlpRuntime', channel)"), 'JS bridge must forward both methods');
+assert.ok(mock.includes('getYtDlpRuntime()') && mock.includes('updateYtDlpRuntime('), 'mock engine must implement the expanded interface');
+assert.ok(screen.includes("label: '안정 버전'") && screen.includes("label: 'Nightly 시험판'") && screen.includes("label: 'Master 최신 커밋'"), 'runtime settings must expose all channels');
+assert.ok(settings.includes("title: 'YouTube 추출기'") && settings.includes("route: 'ytdlp-runtime'"), 'settings hub must link the runtime page');
+assert.ok(index.includes('"ytdlp-runtime-version"'), 'runtime page must be searchable');
+console.log('yt-dlp runtime update bridge: ok');
