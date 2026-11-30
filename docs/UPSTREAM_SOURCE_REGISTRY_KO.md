@@ -5,9 +5,9 @@
 | 원천 | 확인된 저장소 / 기준 | 채택 영역 | 감시 및 반영 정책 |
 |---|---|---|---|
 | Maglev upstream | Kaos599/Maglev, main | 기존 browser, EngineHost, Rust Direct/Range, HLS/DASH, Torrent, Storage | 커밋·태그·보안·의존성 비교 후 충돌 수동 이식 |
-| YTDLnis app | deniscerri/ytdlnis, main | RuntimeManager, packages, YTDLP UX, playlist, subtitles, metadata, processing, PO Token | release + main diff; runtime package compatibility/ABI/license 체크 후 이식 |
-| YTDLnis packages | deniscerri/ytdlnis-packages, Releases | Python, FFmpeg, NodeJS, Deno 등 helper runtime packages | 각 package release/asset digest/ABI/signature/version 비교; active process 교체 금지 |
-| yt-dlp | yt-dlp/yt-dlp, master/releases | Extractor, YouTube/site support, formats, playlist, subtitle, EJS | release/changelog/compatibility 비교; runtime update와 extractor tests에 반영 |
+| YTDLnis app | deniscerri/ytdlnis, main | RuntimeManager, packages, YTDLP UX, playlist, subtitles, metadata, processing, PO Token | Stable Release + main diff(개발 변경 탐지용); runtime package compatibility/ABI/license 체크 후 Stable만 이식 |
+| YTDLnis packages | deniscerri/ytdlnis-packages, Releases | Python, FFmpeg, NodeJS, Deno 등 helper runtime packages | 각 package의 Stable release/asset digest/ABI/signature/version 비교; prerelease는 감시 참고만, 설치/채택 금지; active process 교체 금지 |
+| yt-dlp | yt-dlp/yt-dlp, master/releases | Extractor, YouTube/site support, formats, playlist, subtitle, EJS | Stable release/changelog/compatibility 비교; nightly/master는 진단 참고만, runtime update는 Stable만 적용 |
 | Unified Media Downloader | dragonslayers-k/Unified-Media-Downloader, main | Master spec, module contracts, source map, feature catalog, phase gates | 설계/계약 원천으로 상시 비교. Draft PR 코드는 CI 실패 여부와 라이선스 확인 전 통째 이식 금지 |
 | Barrel | Barrel 1.1.2 APK SHA-256 ba8da1226de50d0c2b990b0407175799bc140581377258137e8a3d9a5d9afdd1 | Browser UX, Page Tools, Site Settings, Adblock, media detection, HLS/DASH/resume reference | 현재는 APK 정적 분석/실행 화면 증거만 확인. 공개 원본 저장소 URL은 검증되지 않아 코드 자동 감시·복사 금지. 새 APK/버전이 제공되면 DEX/resources/static diff |
 | MPMux | UMD source map에서 명칭 확인, upstream repository URL 미확정 | HLS Live, MSE SourceBuffer capture | 정확한 source URL/commit/license를 확인한 후 감시 등록; 지금은 spec 요구사항만 추적 |
@@ -52,3 +52,11 @@ Maglev가 현재 의존하는 `JunkFood02/youtubedl-android` 저장소와 배포
 - Current Maglev dependency: `io.github.junkfood02.youtubedl-android:library:0.18.1`.
 - Maven Central metadata URL: `https://repo1.maven.org/maven2/io/github/junkfood02/youtubedl-android/library/maven-metadata.xml`.
 - The source HEAD and Maven published version are monitored independently; a Git commit without a published dependency is not silently treated as an available artifact.
+
+## Stable-only 원천 채택 규칙
+
+- Registry의 main/master HEAD는 upstream 개발 변경을 감지하고 분석하기 위한 비교 기준일 수 있으나, 해당 HEAD를 앱 runtime으로 직접 배포하지 않는다.
+- Runtime/helper APK, yt-dlp, youtubedl-android, Media3, WireGuard 등 버전 선택이 가능한 모든 원천은 Stable 정식 Release/정식 Maven artifact만 채택한다.
+- Nightly/Beta/Master/Preview/snapshot은 업데이트 UI에서 선택 불가하며, stable release가 없으면 기존 검증 버전을 유지한다.
+- YTDLnis helper package는 Python/FFmpeg/Node.js/Deno/aria2c 각각의 Stable tag와 ABI asset digest를 확인한다. 한 패키지의 stable update만 검증됐다고 전체 runtime bundle을 무조건 교체하지 않는다.
+- Source monitor는 prerelease/branch commits를 변경 분석용으로 기록할 수 있지만, update recommendation/auto package selection must resolve to the latest compatible Stable release only.
