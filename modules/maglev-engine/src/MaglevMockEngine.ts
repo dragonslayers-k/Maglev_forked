@@ -50,6 +50,7 @@ import type {
   UpdateNetwork,
   UrlProbe,
   YouTubeInfo,
+  YtDlpRuntimePackages,
   YtDlpRuntimeStatus,
   YtDlpRuntimeUpdate,
   YtDlpUpdateChannel,
@@ -864,6 +865,9 @@ export class MaglevMockEngine implements MaglevEngineApi {
   }
   public getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>> {
     return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'yt-dlp runtime management is available on Android only.' });
+  }
+  public getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>> {
+    return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'YTDLnis helper package inventory is available on Android only.' });
   }
   public updateYtDlpRuntime(_channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>> {
     return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'yt-dlp runtime updates are available on Android only.' });
