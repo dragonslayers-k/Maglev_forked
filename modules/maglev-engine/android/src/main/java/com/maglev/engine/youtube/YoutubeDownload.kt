@@ -53,11 +53,11 @@ object YoutubeDownload {
         }.onFailure { Log.w(TAG, "Unable to reset missing bundled FFmpeg path", it) }
     }
 
-    /** NewPipe is a secondary fallback only; it must return both media kinds to be useful. */
+    /** NewPipe is a secondary fallback; partial results are useful when yt-dlp missed one media kind. */
     private fun newPipeFallback(context: Context, link: YouTubeUrl.VideoLink, sourceUrl: String): Map<String, Any?>? {
         val info = runCatching { NewPipeYoutube.get(context.applicationContext, sourceUrl) }.getOrNull() ?: return null
         val formats = NewPipeYoutube.formats(info)
-        if (formats.none { it["kind"] == "video" } || formats.none { it["kind"] == "audio" }) return null
+        if (formats.isEmpty()) return null
         return linkedMapOf(
             "ok" to true,
             "videoId" to link.videoId,
@@ -201,9 +201,8 @@ object YoutubeDownload {
                 .sortedByDescending { (it["abr"] as? Number)?.toInt() ?: 0 }
             val choices = videoFormats + audioFormats
             if (choices.isEmpty()) {
-                if (link != null && !forceYtDlp) {
-                    newPipeFallback(context, link, sourceUrl)?.let { return it }
-                }
+                // The bounded NewPipe supplement was already attempted above; do not repeat
+                // the same network extraction a second time on an empty result.
                 return Json.failure(
                     "YTDLP_NO_FORMAT",
                     "지원 가능한 형식을 찾지 못했습니다. 로그인·세션·사이트 추출기·보호 상태 또는 런타임 요구를 확인하세요.",

@@ -33,6 +33,10 @@ const checks = [
       !nativeAdapter.includes('requestFor(sourceUrl, client)') &&
       !nativeAdapter.includes('val fastInfo = runCatching { NewPipeYoutube.get(app, sourceUrl) }');
   })()],
+  ['NewPipe can return a partial format set for supplementation', nativeAdapter.includes('if (formats.isEmpty()) return null') && !nativeAdapter.includes('formats.none { it["kind"] == "video" } || formats.none { it["kind"] == "audio" }')],
+  ['fallback is fetched only when yt-dlp is missing at least one media kind', nativeAdapter.includes('YoutubeFormatFallback.missingKinds(allFormats).isNotEmpty()') && nativeAdapter.includes('YoutubeFormatFallback.supplementMissingKinds(allFormats, fallbackFormats)')],
+  ['format deduplication preserves player-client identity', nativeAdapter.includes('YoutubeFormatFallback.deduplicateByProviderAndFormat(allFormats + supplementalFormats)')],
+  ['playlist support remains explicitly gated rather than falsely advertised', nativeAdapter.includes('addOption("--no-playlist")')],
 ];
 let failed = false;
 for (const [name, ok] of checks) {
