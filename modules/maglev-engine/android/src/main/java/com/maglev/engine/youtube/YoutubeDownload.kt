@@ -454,7 +454,13 @@ object YoutubeDownload {
                 }
                 val kind = probe["kind"] as? String
                     ?: return Json.failure("YOUTUBE_STREAM_UNSUPPORTED", "스트림 유형을 확인하지 못했습니다.")
-                val variants = (probe["variants"] as? List<*>)?.mapNotNull { it as? Map<*, *> }.orEmpty()
+                val variants: List<Map<String, Any?>> = (probe["variants"] as? List<*>)
+                    ?.mapNotNull { raw ->
+                        (raw as? Map<*, *>)?.entries?.associate { entry ->
+                            entry.key.toString() to entry.value
+                        }
+                    }
+                    .orEmpty()
                 val usable = variants.filter { (it["audio"] as? String) != "none" }
                 val variant = if (audioOnly) {
                     if (kind != "dash") {
