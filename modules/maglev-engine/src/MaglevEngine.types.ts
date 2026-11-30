@@ -768,6 +768,26 @@ export interface YtDlpRuntimeStatus {
   supportedChannels: YtDlpUpdateChannel[];
 }
 
+export interface YtDlpRuntimePackages {
+  abi: string;
+  activeExtractor: string;
+  helperPackagesUsed: boolean;
+  packages: Array<{
+    id: string;
+    label: string;
+    packageName: string;
+    executable: string;
+    requiredForParity: boolean;
+    installed: boolean;
+    version: string | null;
+    versionCode: number;
+    abi: string;
+    executablePresent: boolean;
+    payloadPresent: boolean;
+    ready: boolean;
+  }>;
+}
+
 export interface YtDlpRuntimeUpdate {
   version: string;
   wrapperVersion: string;
@@ -936,6 +956,8 @@ export interface MaglevEngineApi {
   getYouTubeInfo(url: string): Promise<EngineResult<YouTubeInfo>>;
   /** Reads the yt-dlp binary version. No network update is performed. */
   getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>>;
+  /** Read-only inventory of official YTDLnis helper APK packages for the current ABI. */
+  getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>>;
   /** Updates yt-dlp independently of the Maglev APK. */
   updateYtDlpRuntime(channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>>;
 
