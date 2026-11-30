@@ -172,13 +172,34 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "Lists",
   ),
 
-  // YouTube extraction runtime
+  // YouTube extraction runtime (Stable-only)
   e(
     "ytdlp-runtime-version",
-    "YouTube 추출기 버전",
+    "yt-dlp 버전",
     "ytdlp-runtime",
     "YouTube 추출기",
-    ["yt-dlp", "youtube", "runtime", "extractor", "version", "update", "stable", "nightly", "master", "패키지"],
+    ["yt-dlp", "youtube", "runtime", "extractor", "version", "update", "stable", "정식", "패키지"],
+  ),
+  e(
+    "ytdlp-runtime-wrapper",
+    "Android 실행 래퍼",
+    "ytdlp-runtime",
+    "YouTube 추출기",
+    ["youtubedl-android", "wrapper", "android", "실행 환경", "버전"],
+  ),
+  e(
+    "ytdlp-runtime-package-status",
+    "패키지 상태",
+    "ytdlp-runtime",
+    "YouTube 추출기",
+    ["python", "ffmpeg", "nodejs", "deno", "aria2c", "helper", "runtime", "abi", "설치"],
+  ),
+  e(
+    "ytdlp-runtime-package-error",
+    "패키지 상태 오류",
+    "ytdlp-runtime",
+    "YouTube 추출기",
+    ["helper", "runtime", "package", "오류", "진단"],
   ),
 
   // Subtitles
