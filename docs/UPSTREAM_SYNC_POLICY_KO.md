@@ -88,6 +88,14 @@
 원본 Maglev의 GPL-3.0 라이선스와 저작권 고지를 유지합니다. 원본 변경분을 반영할 때도 출처와 변경 이력을 보존합니다. 별도 라이브러리나 코드가 추가되면 라이선스 호환성과 고지 의무를 먼저 확인합니다.
 
 
+## Stable 정식 릴리즈 채택 원칙 (2026-11-30)
+
+- YTDLnis 앱 및 helper packages는 Stable 정식 Release만 런타임 채택 대상으로 한다.
+- yt-dlp, youtubedl-android, Media3, WireGuard 등 버전/채널을 선택할 수 있는 원천도 Stable 정식 릴리즈만 앱의 기본·자동 업데이트 기준으로 사용한다.
+- Nightly, Beta, Master/Dev, Preview, snapshot, untagged commit은 앱 사용자에게 설치·업데이트하지 않는다. 설계/버그 분석 참고는 가능하지만 배포 후보에 포함하지 않는다.
+- Stable 업데이트도 asset digest, package/signature, ABI, license/security, backward compatibility, regression/E2E 검증을 통과해야 반영한다.
+- Stable 채널에 호환되는 릴리즈가 없으면 현재 검증된 버전을 유지하고, 시험판으로 자동 fallback하지 않는다.
+
 ## 10. 추가 원천 프로젝트 업데이트 감시
 
 기존 정책은 Maglev upstream만 감시했으므로 사용자의 추가 요구를 충족하지 못한다. 적용 대상 및 업데이트 방법은 docs/UPSTREAM_SOURCE_REGISTRY_KO.md로 확장한다.
