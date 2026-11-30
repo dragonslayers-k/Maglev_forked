@@ -11,7 +11,7 @@ function latestCommit(source) { const output = run('git', ['ls-remote', `https:/
 function latestReleaseInfo(source) {
   if (source.mavenMetadataUrl) {
     const xml = run('curl', ['-fsSL', source.mavenMetadataUrl]);
-    const match = xml.match(/<(?:release|latest)>([^<]+)<\\/(?:release|latest)>/);
+    const match = xml.match(new RegExp('<(?:release|latest)>([^<]+)</(?:release|latest)>'));
     return { tag: match ? `maven:${match[1]}` : null, assetDigests: {} };
   }
   const url = `https://api.github.com/repos/${source.repository}/releases?per_page=100`;
