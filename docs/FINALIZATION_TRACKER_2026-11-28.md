@@ -656,7 +656,7 @@ Do not continue document-only “feature progress.” Next source commits must f
 - **Current status**: no user-installable APK has been approved or sent. Only an APK from the exact latest source SHA that passes the mandatory x86_64 install/run gate and feature-specific E2E can become a user candidate.
 
 
-## #904–#917复核与用户安装前验证规则 — 2026-11-30
+## #904–#917 재검토与用户安装前验证规则 — 2026-11-30
 
 - #904 run 46412336070 CI SUCCESS，但源 commit 4546103 是 tracker-only；App source 与 #902 相同。用户安装确认 YouTube/audio、PiP、background playback、browser recording 均不可用。USER ACCEPTANCE = FAIL；#904 不是功能修复 APK。
 - #907/#908/#909/#910/#911 是 YouTube format fallback / exact DASH audio manifest 路径相关 CI。#911 run 46423972062 在后续提交到达后 CANCELLED；不能计为通过。
