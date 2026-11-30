@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { maglevEngine, type YtDlpRuntimePackages, type YtDlpRuntimeStatus, type YtDlpUpdateChannel } from 'maglev-engine';
 import { Button, ListRow, SectionHeader } from '../../components/ui';
 import { Caption, Card, SettingsPage } from '../../components/settings/SettingsParts';
+import { FocusAnchor, rowKey } from '../../components/settings/settingsFocus';
 
 const CHANNELS: readonly { value: YtDlpUpdateChannel; label: string }[] = [
   { value: 'stable', label: 'Stable 정식 버전' },
@@ -99,15 +100,16 @@ export default function YtDlpRuntimeSettings() {
       <SectionHeader title="업데이트 채널" />
       <Card>
         {CHANNELS.map((channel) => (
-          <Button
-            key={channel.value}
-            label={updating === channel.value ? channel.label + ' 확인 중…' : channel.label + ' 업데이트'}
-            variant={channel.value === 'stable' ? 'primary' : 'secondary'}
-            loading={updating === channel.value}
-            disabled={loading || updating !== null}
-            onPress={() => void update(channel.value)}
-            fullWidth
-          />
+          <FocusAnchor anchorKey={rowKey(channel.label)} key={channel.value}>
+            <Button
+              label={updating === channel.value ? channel.label + ' 확인 중…' : channel.label + ' 업데이트'}
+              variant="primary"
+              loading={updating === channel.value}
+              disabled={loading || updating !== null}
+              onPress={() => void update(channel.value)}
+              fullWidth
+            />
+          </FocusAnchor>
         ))}
       </Card>
       {message ? <Caption>{message}</Caption> : null}
