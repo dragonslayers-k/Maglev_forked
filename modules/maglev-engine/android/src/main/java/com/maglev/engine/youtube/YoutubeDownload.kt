@@ -320,11 +320,14 @@ object YoutubeDownload {
             }
             // bestaudio must resolve to the requested audio-only format. Never fall back to
             // VideoInfo.url, which can point at a video and violate the user's selection.
+            val requestedDirectUrl = requested?.url?.takeIf { it.isNotBlank() }
+            val manifestUrl = requested?.manifestUrl?.takeIf { it.isNotBlank() }
+                ?: selected.manifestUrl?.takeIf { it.isNotBlank() }
             val directUrl = if (audioOnly) {
-                requested?.url?.takeIf { it.isNotBlank() }
+                requestedDirectUrl ?: manifestUrl
                     ?: return Json.failure("YOUTUBE_AUDIO_URL_MISSING", "오디오 전용 다운로드 주소를 가져오지 못했습니다.")
             } else {
-                requested?.url ?: selected.url ?: requested?.manifestUrl ?: selected.manifestUrl
+                requestedDirectUrl ?: selected.url ?: manifestUrl
                     ?: return Json.failure("YOUTUBE_NO_FORMAT", "선택한 형식의 다운로드 주소를 가져오지 못했습니다.")
             }
             if (!audioOnly && requested != null &&
@@ -333,9 +336,14 @@ object YoutubeDownload {
                 requested.manifestUrl.isNullOrBlank() && selected.manifestUrl.isNullOrBlank()) {
                 return Json.failure("YOUTUBE_VIDEO_AUDIO_UNAVAILABLE", "이 형식은 분리 영상 트랙입니다. 오디오와 병합할 수 있는 DASH 형식이 없습니다.")
             }
-            val manifestUrl = requested?.manifestUrl?.takeIf { it.isNotBlank() }
-                ?: selected.manifestUrl?.takeIf { it.isNotBlank() }
-            val streamUrl = if (audioOnly) null else manifestUrl ?: directUrl.takeIf { isPlaylistUrl(it) }
+            // Direct audio files use the normal Range engine. If the extractor exposes only a
+            // manifest URL, route it through the DASH stream engine and select the exact audio
+            // representation; never treat a manifest as a downloadable audio file.
+            val streamUrl = if (audioOnly) {
+                if (requestedDirectUrl == null) manifestUrl else null
+            } else {
+                manifestUrl ?: directUrl.takeIf { isPlaylistUrl(it) }
+            }
             val mediaUrl = streamUrl ?: directUrl
 
             val rawHeaders = requested?.httpHeaders ?: selected.httpHeaders.orEmpty()
@@ -398,11 +406,25 @@ object YoutubeDownload {
                     ?: return Json.failure("YOUTUBE_STREAM_UNSUPPORTED", "스트림 유형을 확인하지 못했습니다.")
                 val variants = (probe["variants"] as? List<*>)?.mapNotNull { it as? Map<*, *> }.orEmpty()
                 val usable = variants.filter { (it["audio"] as? String) != "none" }
-                val targetHeight = (requested?.height ?: selected.height).takeIf { it > 0 }
-                val variant = if (targetHeight != null) {
-                    usable.minByOrNull { abs(((it["height"] as? Number)?.toInt() ?: 0) - targetHeight) }
+                val variant = if (audioOnly) {
+                    if (kind != "dash") {
+                        return Json.failure(
+                            "YOUTUBE_AUDIO_MANIFEST_UNSUPPORTED",
+                            "오디오 전용 매니페스트는 현재 DASH 형식만 지원합니다. 다른 오디오 형식을 선택하세요.",
+                        )
+                    }
+                    YoutubeFormatFallback.findAudioOnlyDashVariant(variants, requested?.formatId)
+                        ?: return Json.failure(
+                            "YOUTUBE_AUDIO_MANIFEST_FORMAT_MISMATCH",
+                            "선택한 오디오 형식과 DASH 매니페스트의 Representation이 일치하지 않습니다. 다른 오디오 형식을 선택하세요.",
+                        )
                 } else {
-                    usable.maxByOrNull { (it["height"] as? Number)?.toInt() ?: 0 }
+                    val targetHeight = (requested?.height ?: selected.height).takeIf { it > 0 }
+                    if (targetHeight != null) {
+                        usable.minByOrNull { abs(((it["height"] as? Number)?.toInt() ?: 0) - targetHeight) }
+                    } else {
+                        usable.maxByOrNull { (it["height"] as? Number)?.toInt() ?: 0 }
+                    }
                 } ?: return Json.failure("YOUTUBE_STREAM_UNSUPPORTED", "오디오가 포함된 스트림 형식을 찾지 못했습니다.")
                 val variantId = variant["id"] as? String
                     ?: return Json.failure("YOUTUBE_STREAM_UNSUPPORTED", "스트림 품질 ID가 없습니다.")

@@ -23,6 +23,22 @@ internal object YoutubeFormatFallback {
         return fallback.filter { (it["kind"] as? String) in missing }
     }
 
+    /**
+     * Finds the exact audio-only DASH representation requested by yt-dlp.
+     * Video representations and unrelated audio IDs are never substituted.
+     */
+    fun findAudioOnlyDashVariant(
+        variants: List<Map<String, Any?>>,
+        formatId: String?,
+    ): Map<String, Any?>? {
+        if (formatId.isNullOrBlank()) return null
+        return variants.firstOrNull { variant ->
+            (variant["id"] as? String) == formatId &&
+                variant["height"] == null &&
+                (variant["audio"] as? String) != "none"
+        }
+    }
+
     fun deduplicateByProviderAndFormat(formats: List<Map<String, Any?>>): List<Map<String, Any?>> {
         return formats
             .groupBy { row ->

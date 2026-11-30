@@ -36,6 +36,7 @@ const checks = [
   ['NewPipe can return a partial format set for supplementation', nativeAdapter.includes('if (formats.isEmpty()) return null') && !nativeAdapter.includes('formats.none { it["kind"] == "video" } || formats.none { it["kind"] == "audio" }')],
   ['fallback is fetched only when yt-dlp is missing at least one media kind', nativeAdapter.includes('YoutubeFormatFallback.missingKinds(allFormats).isNotEmpty()') && nativeAdapter.includes('YoutubeFormatFallback.supplementMissingKinds(allFormats, fallbackFormats)')],
   ['format deduplication preserves player-client identity', nativeAdapter.includes('YoutubeFormatFallback.deduplicateByProviderAndFormat(allFormats + supplementalFormats)')],
+  ['manifest-only audio routes through exact DASH audio representation selection', nativeAdapter.includes('if (requestedDirectUrl == null) manifestUrl else null') && nativeAdapter.includes('YoutubeFormatFallback.findAudioOnlyDashVariant(variants, requested?.formatId)') && nativeAdapter.includes('YOUTUBE_AUDIO_MANIFEST_FORMAT_MISMATCH')],
   ['playlist support remains explicitly gated rather than falsely advertised', nativeAdapter.includes('addOption("--no-playlist")')],
 ];
 let failed = false;

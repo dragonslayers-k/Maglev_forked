@@ -60,6 +60,20 @@ class YoutubeFormatFallbackTest {
     }
 
     @Test
+    fun selectsOnlyTheExactAudioOnlyDashRepresentation() {
+        val variants = listOf(
+            mapOf("id" to "137", "height" to 1080, "audio" to "none"),
+            mapOf("id" to "140", "height" to null, "audio" to "muxed"),
+            mapOf("id" to "251", "height" to null, "audio" to "muxed"),
+        )
+
+        assertEquals("140", YoutubeFormatFallback.findAudioOnlyDashVariant(variants, "140")?.get("id"))
+        assertEquals(null, YoutubeFormatFallback.findAudioOnlyDashVariant(variants, "137"))
+        assertEquals(null, YoutubeFormatFallback.findAudioOnlyDashVariant(variants, "999"))
+        assertEquals(null, YoutubeFormatFallback.findAudioOnlyDashVariant(variants, null))
+    }
+
+    @Test
     fun emptyPrimaryCanBeFilledByFallback() {
         val fallback = listOf(
             format("newpipe", "npv720", "video"),
