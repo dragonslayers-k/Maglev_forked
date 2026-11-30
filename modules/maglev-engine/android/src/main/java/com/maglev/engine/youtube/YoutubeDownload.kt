@@ -171,14 +171,26 @@ object YoutubeDownload {
             }
 
             val video = metadata ?: throw (lastError ?: IllegalStateException("No YouTube metadata"))
-            // Different player clients often expose the same format ID. Keep one row per
-            // format and prefer the client result that includes a known file-size estimate.
-            val unique = allFormats.groupBy { it["formatId"].toString() }.values.mapNotNull { candidates ->
-                candidates.maxWithOrNull(
-                    compareBy<Map<String, Any?>> { (it["size"] as? Number)?.toLong() ?: 0L }
-                        .thenBy { (it["tbr"] as? Number)?.toDouble() ?: 0.0 },
-                )
-            }
+
+            // Keep yt-dlp as the primary provider, but do not let a partial format list hide
+            // a missing media kind. YTDLnis exposes independent audio/video choices; NewPipe
+            // may supplement only the kind the primary extractor did not return.
+            val fallbackResult = if (link != null && !forceYtDlp &&
+                YoutubeFormatFallback.missingKinds(allFormats).isNotEmpty()) {
+                newPipeFallback(context, link, sourceUrl)
+            } else null
+            val fallbackFormats = (fallbackResult?.get("formats") as? List<*>)
+                .orEmpty()
+                .mapNotNull { item ->
+                    val row = item as? Map<*, *> ?: return@mapNotNull null
+                    row.entries.mapNotNull { (key, value) ->
+                        (key as? String)?.let { it to value }
+                    }.toMap()
+                }
+            val supplementalFormats = YoutubeFormatFallback.supplementMissingKinds(allFormats, fallbackFormats)
+            // Format IDs can repeat across player clients. Keep provider identity in the key,
+            // otherwise a web_safari row can silently overwrite an android_vr selection.
+            val unique = YoutubeFormatFallback.deduplicateByProviderAndFormat(allFormats + supplementalFormats)
             val grouped = unique.groupBy { it["kind"] as String }
             // Keep the complete format inventory. The UI already groups equivalent rows;
             // truncating here hid lower resolutions, codecs, and audio bitrates from the user.
@@ -202,7 +214,7 @@ object YoutubeDownload {
                 "videoId" to (link?.videoId ?: (video.id ?: "")),
                 "title" to (video.title ?: if (link != null) "YouTube video" else "웹 동영상"),
                 "uploader" to video.uploader,
-                "extractor" to video.extractor,
+                "extractor" to if (supplementalFormats.isNotEmpty()) "yt-dlp + NewPipe" else video.extractor,
                 "duration" to video.duration,
                 "thumbnail" to video.thumbnail,
                 "formats" to choices,
