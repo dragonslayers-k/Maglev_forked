@@ -654,3 +654,28 @@ Do not continue document-only “feature progress.” Next source commits must f
 - **Tests**: `YoutubeFormatFallbackTest.selectsOnlyTheExactAudioOnlyDashRepresentation` checks exact ID acceptance and rejects a video representation, unknown ID, or null ID. `test-youtube-format-selector.js` asserts the native audio-manifest branch and explicit mismatch error.
 - **Meaning of the emulator gate**: The current Maestro directory covers existing app/browser/download-list flows only. It does not yet prove real YouTube audio file creation, PiP, background playback, Korean subtitle sync, or MSE recording. Those feature-specific E2E suites must be added before final release; generic emulator start-up must never be presented as proof of those functions.
 - **Current status**: no user-installable APK has been approved or sent. Only an APK from the exact latest source SHA that passes the mandatory x86_64 install/run gate and feature-specific E2E can become a user candidate.
+
+
+## #904–#917复核与用户安装前验证规则 — 2026-11-30
+
+- #904 run 46412336070 CI SUCCESS，但源 commit 4546103 是 tracker-only；App source 与 #902 相同。用户安装确认 YouTube/audio、PiP、background playback、browser recording 均不可用。USER ACCEPTANCE = FAIL；#904 不是功能修复 APK。
+- #907/#908/#909/#910/#911 是 YouTube format fallback / exact DASH audio manifest 路径相关 CI。#911 run 46423972062 在后续提交到达后 CANCELLED；不能计为通过。
+- #916 run 46426557010, SHA e5a42f8ed1dc3a1eeb6b9267143f9e63dfbb8a42: JS typecheck FAILED。错误是 MaglevMockEngine.ts 使用 YtDlpRuntimeStatus、YtDlpUpdateChannel、YtDlpRuntimeUpdate 但未 import；Rust/WireGuard/ABI/ARM64 passed，Unit tests 与 APK build skipped。
+- 修复提交 0d644ed362270da7046d113f4bacf1a8f5d9ca5f 补齐 mock imports。#917 run 46431930852 正在对此 exact head 执行 CI；Contract passed，JS typecheck/Rust/ARM64 正在运行，尚无 APK artifact。
+- #902/#904/#893/#881 均不作为最终候选。#702 immutable；PR #10 Draft。
+
+### 强制安装前验证（用户明确要求）
+
+1. 每次 APK 必须由当前最新源 SHA 构建，报告 commit SHA、run ID、APK SHA-256、签名证书和 versionCode。
+2. Typecheck、全量 JS/unit/contract、Kotlin unit、Rust/WireGuard、ABI/16KB、APK signing/version checks 必须全通过。
+3. 同一 SHA 的 x86_64 release APK 必须在 managed Android emulator 安装成功；核心 flows 与新增功能专项 E2E 必须运行并保存日志/视频/截图。
+4. YouTube/지원 사이트 다운로드 후보至少验证 metadata、video、audio-only、audio/video merge、cancel、output file codec/container/playability；测试未覆盖的功能不得标记完成。
+5. Browser media candidate → format/action → existing Transfer → completed file 必须 E2E；PiP/background/Korean subtitles 必须有 Player/MediaSession E2E。
+6. 任一 gate failed/skipped/unavailable，禁止将 ARM64 APK 标记为用户候选或要求用户安装。用户只在开发者验证通过后进行最终 Galaxy acceptance，不承担重复基础测试。
+7. CI emulator core Maestro gate 当前存在，但尚未覆盖完整 YouTube audio/YTDLnis parity、MediaSession/PiP、MSE/HLS recording。此差距是下一阶段必须补齐的测试，不得把 generic launch test 冒充 feature acceptance。
+
+### YTDLnis runtime package integration — next implementation slice
+
+- YTDLnis package repo source: deniscerri/ytdlnis-packages/app/build.gradle.kts; helper APK application IDs are com.deniscerri.ytdl.python, com.deniscerri.ytdl.ffmpeg, com.deniscerri.ytdl.nodejs, com.deniscerri.ytdl.deno, com.deniscerri.ytdl.aria2c.
+- Helper APKs contain native-library wrapper lib<tool>.so and payload lib<tool>.zip.so; YTDLnis PackageBase selects the installed helper package over bundled runtime and extracts payload into app-private runtime storage. This is not equivalent to updating only youtubedl-android's yt-dlp binary.
+- Next code gate: implement a Maglev RuntimePackageCatalog/status model, then official-release ABI asset selection + digest/signer/package-name validation + user-approved PackageInstaller flow; only after that integrate RuntimeManager environment/process cancellation and Python/FFmpeg/JS runtime into extractor. Existing EngineHost/Transfer remains sole transfer ledger.
