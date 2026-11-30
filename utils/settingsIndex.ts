@@ -202,6 +202,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ["helper", "runtime", "package", "오류", "진단"],
   ),
 
+  e(
+    "ytdlp-runtime-channel-stable",
+    "Stable 정식 버전",
+    "ytdlp-runtime",
+    "YouTube 추출기",
+    ["yt-dlp", "youtube", "stable", "정식", "release", "업데이트 채널", "버전 업데이트"],
+  ),
+
   // Subtitles
   e(
     "subtitles-enabled",
