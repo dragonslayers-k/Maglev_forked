@@ -62,3 +62,28 @@ YTDLnis의 화면만 흉내 내거나 `yt-dlp` CLI 옵션만 노출하지 않는
 - 단순 format sheet만으로 YTDLnis UX 완성으로 보지 않는다.
 - CI build success, app process launch, browser page detection을 실제 media download/PiP/background proof로 간주하지 않는다.
 - 기능별 E2E와 실제 output validator가 실패/미구현인 경우 사용자에게 설치 검증을 넘기지 않는다.
+
+
+## 2026-11-30 source-level package architecture confirmation
+
+The exact upstream source was inspected (not inferred from the UI):
+
+- YTDLnis RuntimeManager.kt initializes Python, FFmpeg, aria2c, NodeJS, QuickJS and Deno; builds a single process environment including PATH, LD_LIBRARY_PATH, SSL certificate path, Python home, npm paths and temp directory; tracks cancellable child processes and serializes runtime initialization/update.
+- YTDLnis PackageBase.kt first resolves bundled libraries, then checks an installed helper APK by package name. It reads that helper APK's nativeLibraryDir, looks for lib<executable>.so, and extracts the matching lib<executable>.zip.so payload into app-private storage. The installed helper package takes precedence over bundled package data.
+- The package repository app/build.gradle.kts defines app IDs com.deniscerri.ytdl.python, com.deniscerri.ytdl.ffmpeg, com.deniscerri.ytdl.nodejs, com.deniscerri.ytdl.deno, and com.deniscerri.ytdl.aria2c; package releases are ABI-split. This source architecture is the implementation reference, not the YTDLnis app identity/UI branding.
+- YTDLnis exposes package-specific update/install state independently from its main APK; helper packages are installed/updated through Android's package installer and then selected by RuntimeManager. Maglev must not merely update the youtubedl-android bundled yt-dlp executable and claim package parity.
+
+### Maglev incremental implementation order
+
+1. Runtime package catalog/status: known package IDs, current ABI, installed version, executable/payload presence, bundled-vs-helper active selection.
+2. Release resolver: select official repository release and exact ABI asset; require GitHub asset SHA-256, expected package name, expected signer certificate and size limit.
+3. Download/stage APK in app-private cache with HTTPS host allowlist, redirect validation, cancellation and digest verification.
+4. Explicit Android package-install approval; after user returns, re-read PackageManager state and verify version/signer/native libraries. Never silent-install or bypass Android install permission.
+5. Extract helper payload to versioned private staging directory; self-test executable/runtime environment; atomic active version switch and rollback to last-known-good.
+6. RuntimeManager/ProcessExecutor: one environment builder, cancellable process tree, JSONL metadata, format/playlist/subtitle/options/progress. Use the current youtubedl-android path only as a compatibility fallback while tests compare behavior.
+7. Connect YTDLnis-style download screen to typed extraction DTOs and existing EngineHost; preserve one Transfer ID/state/queue.
+8. CI: package catalog unit tests, release metadata fixture tests, ABI/signer/digest negative tests, runtime self-test on emulator, actual public test URL download and output validator. APK upload blocked until all mandatory tests pass.
+
+### Current state
+
+The existing Maglev page app/settings/ytdlp-runtime.tsx only updates yt-dlp stable/nightly/master via youtubedl-android 0.18.1. It does not yet install/update helper packages and those packages are not yet the active extractor runtime. This is an explicit gap, not a completed feature.
