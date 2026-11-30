@@ -690,3 +690,13 @@ Do not continue document-only “feature progress.” Next source commits must f
 - #931 run 46434367806은 policy commit에 생성됐으나 첫 조회 시 jobs가 아직 반환되지 않았다. 최신 head의 CI 및 실제 테스트 결과 확인 전 통과로 간주하지 않는다.
 - Package inventory는 여전히 read-only. helper APK official stable asset validation, user-approved install, private runtime extraction/atomic switch, RuntimeManager process environment integration, actual YouTube/audio/playlist/subtitle E2E는 미완료. #893/#902/#904 및 #929 실패 APK를 사용자 후보로 사용하지 않는다.
 - Protected baseline #702 유지; PR #10 Draft. 사용자에게 APK 설치 요청은 mandatory CI + same-SHA emulator + feature-specific E2E 모두 통과한 뒤에만 허용.
+
+
+## #935–#937 Stable channel Settings coverage repair + CI state — 2026-11-30
+
+- #935 run `46434727833`, exact source SHA `f8b18370e74f4a5aa12fd82d1f1fcc338813079b`: TypeScript passed; Rust tests, Contract, ABI plan, ARM64 and x86_64 passed. JS unit/contract suite failed only at Settings coverage: visible setting `Stable 정식 버전` in `app/settings/ytdlp-runtime.tsx` was not indexed in `utils/settingsIndex.ts`. APK job skipped; no APK artifact.
+- Fix commit `2fb8e61eeee3753067f35e8e00337ab8d48baf51`: imported `FocusAnchor`/`rowKey` and anchored the Stable channel button. Fix commit `84e18e86183d36eb77f672229f73d27a72e40927`: added the exact visible title and search keywords to Settings index. No runtime behavior or baseline #702 changed.
+- #936 run `46438340603` was triggered on `2fb8e61` before the index correction; it is in progress and cannot validate the complete fix. #937 run `46438374624` is pending on the index correction; await exact-head jobs and full CI.
+- #931 run `46434367806` was pending with no jobs returned; #935 is confirmed failure, not merely a queue delay. No APK artifact is available from #935/#936/#937 at this update.
+- Consolidation: continue all implementation and verification in the single active branch `recovery/youtube-selection-reconcile-ci` and Draft PR #10. Preserve protected baseline branch `recovery/2026-11-28-user-baseline-702`. `recovery/2026-11-27-rebaseline` is historical and not a work target. Do not create additional recovery branches, duplicate PRs, release tags, or workflow variants. Branch/release deletion is deferred until permissions/tooling permit safe inventory and confirmation that no workflow/release references depend on them.
+- Current state remains NOT FINAL: helper package installer/RuntimeManager integration, actual YTDLnis UI/UX parity, YouTube/audio feature E2E, MediaSession/PiP/background, browser capture/MSE/HLS, and Galaxy acceptance are not completed. Stable-only policy remains enforced; #702 immutable; PR #10 Draft.
