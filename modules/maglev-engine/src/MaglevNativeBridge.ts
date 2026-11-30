@@ -1,5 +1,5 @@
 import { Platform, requireOptionalNativeModule } from 'expo-modules-core';
-import type { YtDlpRuntimeStatus, YtDlpRuntimeUpdate, YtDlpUpdateChannel, YouTubeInfo,
+import type { YtDlpRuntimePackages, YtDlpRuntimeStatus, YtDlpRuntimeUpdate, YtDlpUpdateChannel, YouTubeInfo,
   ActiveBlock,
   AddTorrentOptions,
   Detail,
@@ -183,7 +183,7 @@ const USER_ACTION_METHODS: readonly string[] = [
   'runFeedCheckNow',
 ];
 export const READ_METHODS: readonly string[] = [
-  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'getYtDlpRuntime', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
+  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'getYtDlpRuntime', 'getYtDlpRuntimePackages', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
   'shareExportedTorrent', 'getFreeSpace', 'applyConfig', 'getEffectiveConfig', 'exportDebugLog', 'shareDebugLog', 'getPieceBitfield', 'streamUrl',
   'version', 'pickDownloadFolder', 'pickFolder', 'getPlaybackSupport', 'getStorageStatus', 'openFile', 'shareFile',
   'openFolder', 'openDownloadFolder', 'openDownload', 'shareDownload', 'getActiveBlocks', 'getNetworkState',
@@ -684,6 +684,9 @@ export class MaglevEngineBridge implements MaglevEngineApi {
   }
   public getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>> {
     return this.route('getYtDlpRuntime');
+  }
+  public getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>> {
+    return this.route('getYtDlpRuntimePackages');
   }
   public updateYtDlpRuntime(channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>> {
     return this.route('updateYtDlpRuntime', channel);
