@@ -396,6 +396,14 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # Start the host ADB server BEFORE the emulator process. On ubuntu-26.04
+      # the emulator otherwise reports "Unable to connect to adb daemon on port 5037"
+      # during launch and remains permanently offline even after adb start-server later.
+      - name: Start host ADB server before emulator launch
+        run: |
+          adb start-server
+          adb devices -l
+
       - name: Install x86_64 APK and run blocking emulator E2E
         uses: reactivecircus/android-emulator-runner@v2
         # GitHub hosted runners launch the emulator without KVM; explicitly allow
