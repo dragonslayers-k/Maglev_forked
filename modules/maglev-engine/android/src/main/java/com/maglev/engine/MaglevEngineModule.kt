@@ -321,6 +321,11 @@ class MaglevEngineModule : Module() {
             if (c == null) promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "Module is not attached"))
             else io(promise) { YoutubeDownload.runtimeStatus(c) }
         }
+        AsyncFunction("getYtDlpRuntimePackages") { promise: Promise ->
+            val c = context
+            if (c == null) promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "Module is not attached"))
+            else io(promise) { YtdlpRuntimePackageCatalog.status(c) }
+        }
         AsyncFunction("updateYtDlpRuntime") { channel: String, promise: Promise ->
             val c = context
             if (c == null) promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "Module is not attached"))
