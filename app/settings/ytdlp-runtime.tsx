@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { maglevEngine, type YtDlpRuntimeStatus, type YtDlpUpdateChannel } from 'maglev-engine';
+import { maglevEngine, type YtDlpRuntimePackages, type YtDlpRuntimeStatus, type YtDlpUpdateChannel } from 'maglev-engine';
 import { Button, ListRow, SectionHeader } from '../../components/ui';
 import { Caption, Card, SettingsPage } from '../../components/settings/SettingsParts';
 
@@ -11,6 +11,8 @@ const CHANNELS: readonly { value: YtDlpUpdateChannel; label: string }[] = [
 
 export default function YtDlpRuntimeSettings() {
   const [runtime, setRuntime] = useState<YtDlpRuntimeStatus | null>(null);
+  const [runtimePackages, setRuntimePackages] = useState<YtDlpRuntimePackages | null>(null);
+  const [packageError, setPackageError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<YtDlpUpdateChannel | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -20,9 +22,18 @@ export default function YtDlpRuntimeSettings() {
     setLoading(true);
     setError(null);
     try {
-      const result = await maglevEngine.getYtDlpRuntime();
+      const [result, packageResult] = await Promise.all([
+        maglevEngine.getYtDlpRuntime(),
+        maglevEngine.getYtDlpRuntimePackages(),
+      ]);
       if (result.ok) setRuntime(result);
       else setError(result.message || 'yt-dlp 버전을 확인하지 못했습니다.');
+      if (packageResult.ok) {
+        setRuntimePackages(packageResult);
+        setPackageError(null);
+      } else {
+        setPackageError(packageResult.message || '보조 런타임 패키지 상태를 확인하지 못했습니다.');
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'yt-dlp 버전을 확인하지 못했습니다.');
     } finally {
@@ -65,7 +76,27 @@ export default function YtDlpRuntimeSettings() {
         <ListRow title="Android 실행 래퍼" subtitle={runtime ? `youtubedl-android ${runtime.wrapperVersion}` : '확인 중…'} />
       </Card>
       <Caption>
-        이 화면은 현재 내장 yt-dlp 실행 파일만 별도로 갱신합니다. Maglev 앱 APK는 업데이트하지 않습니다.
+        이 화면의 채널 업데이트는 현재 내장 yt-dlp 실행 파일만 갱신합니다. Maglev 앱 APK는 업데이트하지 않습니다.
+      </Caption>
+      <SectionHeader title="YTDLnis 보조 런타임 패키지" />
+      <Card>
+        {runtimePackages?.packages.map((item) => (
+          <ListRow
+            key={item.id}
+            title={item.label}
+            subtitle={item.installed
+              ? `${item.version || '버전 미확인'} · ${item.ready ? '라이브러리 확인' : '실행 파일/페이로드 누락'}`
+              : '보조 패키지 APK 설치 안 됨'}
+          />
+        ))}
+        {!runtimePackages && !packageError ? <ListRow title="패키지 상태" subtitle="확인 중…" /> : null}
+        {packageError ? <ListRow title="패키지 상태 오류" subtitle={packageError} /> : null}
+      </Card>
+      <Caption>
+        현재 ABI: {runtimePackages?.abi || '확인 중'} · 현재 추출기: {runtimePackages?.activeExtractor || '확인 중'}
+      </Caption>
+      <Caption tone="warning">
+        패키지 목록은 설치 상태 진단용이며, 아직 YTDLnis helper 패키지를 설치/업데이트하거나 현재 추출기에 연결하지 않습니다.
       </Caption>
       <SectionHeader title="업데이트 채널" />
       <Card>
