@@ -4,9 +4,7 @@ import { Button, ListRow, SectionHeader } from '../../components/ui';
 import { Caption, Card, SettingsPage } from '../../components/settings/SettingsParts';
 
 const CHANNELS: readonly { value: YtDlpUpdateChannel; label: string }[] = [
-  { value: 'stable', label: '안정 버전' },
-  { value: 'nightly', label: 'Nightly 시험판' },
-  { value: 'master', label: 'Master 최신 커밋' },
+  { value: 'stable', label: 'Stable 정식 버전' },
 ];
 
 export default function YtDlpRuntimeSettings() {
@@ -115,8 +113,8 @@ export default function YtDlpRuntimeSettings() {
       {message ? <Caption>{message}</Caption> : null}
       {error ? <Caption tone="warning">{error}</Caption> : null}
       <Button label="버전 다시 확인" variant="ghost" loading={loading} disabled={updating !== null} onPress={() => void refresh()} fullWidth />
-      <Caption tone="warning">
-        Nightly와 Master는 안정 버전보다 불안정할 수 있습니다. 문제가 발생하면 안정 버전으로 다시 갱신하세요.
+      <Caption>
+        앱과 모든 원천 런타임은 Stable 정식 릴리즈만 채택합니다. Nightly·Beta·Master·Preview는 설치하거나 자동 업데이트하지 않습니다.
       </Caption>
       <Caption>
         현재 단계에서는 Python·FFmpeg·Node.js·Deno helper 패키지별 업데이트는 아직 별도 관리되지 않습니다. 해당 패키지 관리자는 후속 이식 대상입니다.
