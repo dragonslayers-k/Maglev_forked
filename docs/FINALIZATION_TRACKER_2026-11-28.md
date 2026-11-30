@@ -680,3 +680,13 @@ Do not continue document-only “feature progress.” Next source commits must f
 - YTDLnis package repo source: deniscerri/ytdlnis-packages/app/build.gradle.kts; helper APK application IDs are com.deniscerri.ytdl.python, com.deniscerri.ytdl.ffmpeg, com.deniscerri.ytdl.nodejs, com.deniscerri.ytdl.deno, com.deniscerri.ytdl.aria2c.
 - Helper APKs contain native-library wrapper lib<tool>.so and payload lib<tool>.zip.so; YTDLnis PackageBase selects the installed helper package over bundled runtime and extracts payload into app-private runtime storage. This is not equivalent to updating only youtubedl-android's yt-dlp binary.
 - Next code gate: implement a Maglev RuntimePackageCatalog/status model, then official-release ABI asset selection + digest/signer/package-name validation + user-approved PackageInstaller flow; only after that integrate RuntimeManager environment/process cancellation and Python/FFmpeg/JS runtime into extractor. Existing EngineHost/Transfer remains sole transfer ledger.
+
+
+## Stable-only 채택 정책 및 #929 설정 검색 회귀 수정 — 2026-11-30
+
+- 사용자 결정: YTDLnis 및 모든 원천 프로젝트에서 앱에 채택할 runtime/dependency는 Stable 정식 릴리즈만 사용한다. Nightly/Beta/Master/Preview/snapshot은 설치·자동 업데이트·사용자 APK 후보에 포함하지 않는다. 호환되는 Stable이 없으면 기존 검증 버전을 유지한다.
+- #929 run 46433559246: Rust tests, Contract, ABI plan, ARM64/x86_64 native builds SUCCESS. JS checks FAILED in Settings coverage. 원인은 신규 `settings/ytdlp-runtime.tsx`의 yt-dlp version / Android wrapper / package status / package error rows가 `utils/settingsIndex.ts`에 없고, `item.label` dynamic package rows가 coverage checker의 allowlist에 없었던 것. APK build SKIPPED.
+- 수정: settings index에 실제 row 제목과 키워드 추가, fixed helper package catalog의 dynamic label을 이유와 함께 coverage allowlist에 등록. UI에서 Nightly/Master 선택지를 제거하고 Stable 정식 버전만 남김. 설정 설명 및 `docs/UPSTREAM_SYNC_POLICY_KO.md`에 Stable-only 원칙 기록.
+- #931 run 46434367806은 policy commit에 생성됐으나 첫 조회 시 jobs가 아직 반환되지 않았다. 최신 head의 CI 및 실제 테스트 결과 확인 전 통과로 간주하지 않는다.
+- Package inventory는 여전히 read-only. helper APK official stable asset validation, user-approved install, private runtime extraction/atomic switch, RuntimeManager process environment integration, actual YouTube/audio/playlist/subtitle E2E는 미완료. #893/#902/#904 및 #929 실패 APK를 사용자 후보로 사용하지 않는다.
+- Protected baseline #702 유지; PR #10 Draft. 사용자에게 APK 설치 요청은 mandatory CI + same-SHA emulator + feature-specific E2E 모두 통과한 뒤에만 허용.
