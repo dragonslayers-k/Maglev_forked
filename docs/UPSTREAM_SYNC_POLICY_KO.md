@@ -102,3 +102,11 @@
 - Barrel / MPMux / LJ: 원본 URL과 license가 확정된 경우에만 revision monitoring. APK static analysis만으로 소스코드 복사를 허용하지 않는다.
 
 월간 1일 09:00 KST 외에 YouTube extractor/runtime와 AndroidX Media3의 중요한 stable/security update는 긴급 검토할 수 있다. 자동 merge와 자동 배포는 하지 않으며 source revision, asset SHA/signature/ABI, compatibility tests, port/defer decision을 한국어 기록으로 남긴다.
+
+## 11. 변경 감지 자동 실행
+
+monthly-upstream-review.yml은 등록부의 Git HEAD와 최신 Release tag를 월 1회 및 수동 실행으로 비교한다.
+scripts/check-upstream-sources.js는 기준 SHA/release와 현재 값을 비교해 Markdown/JSON 보고서와 검토 이슈를 만든다.
+기준 스냅샷은 docs/UPSTREAM_SOURCE_BASELINES.json에 보관하며, 검토 후 Port/Defer/Reject 결정이 기록된 다음에만 갱신한다.
+자동 감지는 기능 호환성 검토를 시작하는 trigger일 뿐, 원천 코드의 무검증 자동 merge나 APK 자동 배포가 아니다.
+GitHub scheduled workflow는 기본 브랜치에 반영되어야 월간 예약 실행된다. Draft PR 상태에서는 수동 실행/PR 검증만 가능하고 기본 브랜치 병합 전 월간 스케줄이 활성화됐다고 주장하지 않는다.
