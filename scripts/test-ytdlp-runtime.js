@@ -19,13 +19,14 @@ assert.ok(bridge.includes("this.route('getYtDlpRuntimePackages')") && bridge.inc
 assert.ok(mock.includes('getYtDlpRuntimePackages()'), 'mock engine must implement package inventory');
 assert.ok(screen.includes('YTDLnis 보조 런타임 패키지') && screen.includes('아직 YTDLnis helper 패키지를 설치/업데이트'), 'UI must label inventory as read-only and not claim package install');
 assert.ok(native.includes('YoutubeDL.getInstance().updateYoutubeDL(app, channel)'), 'native update must use the wrapper updater');
-assert.ok(native.includes('YoutubeDL.UpdateChannel.STABLE') && native.includes('YoutubeDL.UpdateChannel.NIGHTLY') && native.includes('YoutubeDL.UpdateChannel.MASTER'), 'stable/nightly/master channels must map explicitly');
+assert.ok(native.includes('YoutubeDL.UpdateChannel.STABLE') && native.includes('else -> return Json.failure') && native.includes('Stable 정식 yt-dlp 업데이트만 허용됩니다.'), 'native updater must reject every non-stable channel');
+assert.ok(native.includes('"supportedChannels" to listOf("stable")'), 'runtime status must advertise stable only');
 assert.ok(native.includes('fun info(') && native.includes('fun add(') && (native.match(/@Synchronized/g) || []).length >= 3, 'update must be serialized against extraction');
 assert.ok(module.includes('AsyncFunction("getYtDlpRuntime")') && module.includes('AsyncFunction("updateYtDlpRuntime")'), 'native functions must be registered');
 assert.ok(types.includes('getYtDlpRuntime()') && types.includes('updateYtDlpRuntime(channel: YtDlpUpdateChannel)'), 'typed API must expose status and update');
 assert.ok(bridge.includes("this.route('getYtDlpRuntime')") && bridge.includes("this.route('updateYtDlpRuntime', channel)"), 'JS bridge must forward both methods');
 assert.ok(mock.includes('getYtDlpRuntime()') && mock.includes('updateYtDlpRuntime('), 'mock engine must implement the expanded interface');
-assert.ok(screen.includes("label: '안정 버전'") && screen.includes("label: 'Nightly 시험판'") && screen.includes("label: 'Master 최신 커밋'"), 'runtime settings must expose all channels');
+assert.ok(screen.includes("label: 'Stable 정식 버전'") && !screen.includes('Nightly 시험판') && !screen.includes('Master 최신 커밋'), 'runtime settings must expose stable only');
 assert.ok(settings.includes("title: 'YouTube 추출기'") && settings.includes("route: 'ytdlp-runtime'"), 'settings hub must link the runtime page');
 assert.ok(index.includes('"ytdlp-runtime-version"'), 'runtime page must be searchable');
 console.log('yt-dlp runtime update bridge: ok');
