@@ -130,3 +130,33 @@ G. Network/Barrel/Capture: client route matrix, Smart Connect, HLS Live, MSE, su
 - 기존 Maglev working path 삭제/교체 금지.
 - 다음 기능 변경은 Gate B MediaCandidate/Intake adapter. 기존 UI·Transfer path 위에 mapper/facade만 추가.
 - Player는 MediaSessionService 설계/검증 전 Activity-only 코드 추가 금지.
+
+## 9. 사용자 승인 추가사항 — YTDLnis UX / Barrel Browser / Media Player (2026-11-30)
+
+사용자 승인: 제안한 세 방향(① YTDLnis/yt-dlp 주력 + NewPipe fallback, ② Barrel 기능 대폭 이식, ③ Player/MSE/HLS Live/WireGuard 분리 모듈)을 모두 승인. 단, YouTube 및 지원 사이트 다운로드 UX는 yt-dlp CLI/단순 포맷 선택 UI가 아니라 **YTDLnis 앱의 실제 UI/UX와 기능 흐름**을 목표로 한다.
+
+### 9.1 YTDLnis 전용 다운로드 UX (YouTube 및 지원 사이트에 한정)
+- 기존 Maglev browser/download UX 전체를 바꾸지 않는다. YouTube/support site 판별 후 해당 source에 한해서 YTDLnis-style flow를 연다.
+- UX target: URL/source intake → media info/extractor → format picker (video/audio, codec/container, resolution/fps/bitrate/filesize) → merge/postprocess options → subtitle/metadata/thumbnail/playlist selection → queue/progress → cancel/retry/error detail → completed output validation.
+- Must match functional behavior, not merely visual skin. Include adaptive/format availability, audio-only extraction, separate video+audio merge, playlist item selection, subtitle language/manual+auto where supported, filename/template, metadata, thumbnail, chapter, progress/speed/ETA and actionable extractor/runtime errors.
+- Existing Maglev EngineHost remains the one transfer/task authority. YTDLnis-like screen and extractor adapter feed its canonical task; do not add a second independent queue/history.
+- NewPipe is secondary fallback only, used when yt-dlp runtime/extraction is unavailable or unsupported and when its returned media can be reliably handed to the same task owner. Show source/fallback reason; do not silently downgrade selected format/quality.
+- Acceptance must compare against installed YTDLnis on same device, same URL, same network: detection latency, supported formats, audio-only, playlist, subtitles, merge, cancel, output validity. Record cold/warm detection median and P95 from reproducible test set; no unsupported speed claims.
+
+### 9.2 Browser: Barrel as primary reference
+- User explicitly approves broad adoption of Barrel browser composition and useful features. Barrel becomes primary browser UX/feature reference, not merely a few settings cards.
+- Inventory and port by feature group: navigation/tab/session UX; page tools; download/media detection; site-specific settings/permissions; adblock/allowed sites/hidden elements; userscripts and script manager if source/permissions allow; search/settings information architecture; Smart Connect controls; download panel and media selection affordances.
+- Preserve Maglev browser host, existing WebView lifecycle, security boundaries, tab model, and working functions. Map each Barrel feature to an existing owner or a bounded new module; do not wholesale replace browser core.
+- For each feature, specify source path/reference, Maglev destination, user-visible entry point, permission/privacy impact, engine connection, tests, and acceptance. Implement actual behavior before marking UI complete.
+
+### 9.3 Media PiP / background / Korean subtitles
+- Add native media player capability with MediaSessionService as the sole ExoPlayer owner; Activity/PlayerView uses MediaController. PiP must keep the same player/session/surface and preserve video frame/audio through enter, resize, exit, return and rotation.
+- Background playback: foreground media service, audio focus, notification/lock-screen controls, headset/Bluetooth, screen-off, task removal and service restart policy. Validate audio and video separately.
+- Korean subtitle capability is a first-class requirement: external SRT/VTT/ASS where supported, embedded tracks, track/language selection, Korean encoding/UTF-8/CP949 handling, timing/offset, style/size/position, and subtitle persistence across PiP/background/rotation. Never claim Korean subtitle support from a visible menu alone.
+- Player source handoff must preserve allowed page context (Referer/UA and explicitly permitted headers) without exposing credentials in logs or persistent general DTOs. Blob/MSE remains unavailable until a real non-DRM capture/finalize path exists.
+
+### 9.4 #902 user-installed acceptance result
+- CI run #902 (46408036423, source 1570f26b95c20d1f435c67e812fc39d37e8186e0) completed success: JS checks, Rust tests, contracts, ABI plan, ARM64 native build and APK build passed; PR APK reuse was skipped as expected.
+- User installed #902 and reported: YouTube download broken again; audio download unavailable; media PiP/background playback still fail; browser recording unsupported with message “브라우저 녹화는 아직 지원되지 않습니다. 직접 미디어 주소나 HLS/DASH를 확인하세요.”
+- Therefore CI/build status = PASS, user feature acceptance = FAIL. #902 is not a final candidate. Do not attribute the failures to the user or ask them to reinstall the same build.
+- Release gates now explicitly require restored YouTube/audio path and YTDLnis-like end-to-end behavior; real PiP/background playback; browser capture/recording path or explicit supported capability completion. Detection-only or HLS/DASH manual URL instructions do not satisfy browser recording requirement.
