@@ -1,44 +1,14 @@
-# Native Media3 Player first implementation — 2026-11-29
+# Media3 Activity prototype 철회 기록 — 2026-11-30
 
-## Why this change
+상태: 철회 / 제품 구현으로 채택하지 않음
 
-User's Galaxy acceptance for #893: browser PiP still fails, some media candidates are still missed, and YTDLnis parity is not present. V3 P0-4 and the newer product implementation master require actual player/surface lifecycle and PiP playback/return E2E. The previous browser path used WebChrome fullscreen custom-view + Activity PiP and was rejected repeatedly on Galaxy.
+2026-11-29에 추가했던 MaglevMediaPlayerActivity + openNativePlayer + 브라우저 메뉴 액션은 Android Activity가 ExoPlayer를 직접 소유하는 prototype이었다. MediaSessionService, MediaController, 지속 재생 service lifecycle이 빠져 있었고, MaglevMockEngine의 새 API 구현도 누락되어 CI #901 TypeScript typecheck를 실패시켰다.
 
-## Implemented source candidate
+- #901 run: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/46233505338
+- 정확한 원인: MaglevMockEngine이 MaglevEngineApi.openNativePlayer를 구현하지 않아 TypeScript TS2420/TS2741 오류. Kotlin/Android APK job은 typecheck 실패 때문에 skip됨.
+- 이 prototype은 background playback/PiP 완성 구조가 아니므로 코드에서 제거했다. #893 사용자 실기기 실패는 여전히 FAIL이다.
+- 올바른 후속 구조는 MediaSessionService가 ExoPlayer를 소유하고, Activity는 MediaController로 연결된 PlayerView를 표시하며, PiP는 같은 controller/player surface를 유지하는 방식이다.
+- Background playback과 PiP는 별도 acceptance gate로 운영한다.
+- 상세 채택/보류와 증분 구현 순서는 docs/MAGLEV_INCREMENTAL_REINFORCEMENT_PLAN_FROM_UMD_2026-11-30.md를 참조한다.
 
-- New Android Activity: `modules/maglev-engine/android/src/main/java/com/maglev/engine/player/MaglevMediaPlayerActivity.kt`.
-- Uses ExoPlayer + Media3 PlayerView as an app-owned playback surface, not the WebView fullscreen custom view.
-- Added Media3 ExoPlayer/UI/HLS/DASH dependencies (1.5.1) in the maglev-engine Android library.
-- Registered the Activity with Android PiP support and orientation/screen-size config handling.
-- Player supports HTTP(S) sources, scoped Referer and User-Agent passed from the browser, direct progressive media and HLS/DASH media source modules. It does not log source URLs or request headers.
-- Exposes native `openNativePlayer` through MaglevEngine TypeScript API.
-- Browser long-press media menu now offers **앱에서 재생** for detected direct/HLS/DASH URL candidates; HLS/DASH still have the existing download-to-Transfers action.
-- PiP is requested from the actual ExoPlayer activity while playback is active; PlayerView/player instance remains attached to the same Activity through PiP.
-- Added JS contract assertions for menu routing and Activity/dependency registration.
-
-## Not yet implemented / not claimed
-
-- This first candidate does not yet include a MediaSession foreground playback service, lock-screen/notification controls, screen-off background playback acceptance, queue persistence, subtitle attachment, or full YTDLnis RuntimeManager/playlist/batch/postprocessing parity.
-- It cannot play opaque blob/MSE data that has no accessible HTTP(S) source. It does not bypass DRM/EME.
-- HLS/DASH playback source support is compiled in, but device network/session-header compatibility still requires Galaxy E2E.
-- Native Player PiP is a new route, not proof that the old WebView PiP path is fixed. The browser PiP menu should be considered separate until it launches/retains this Player for the selected candidate.
-
-## Source commits
-
-- Activity: `dc5fa4edb76fe84dd2c0a3b4a0de36c67058ed11`
-- Media3 dependencies: `b4cdec9bc8d1dd7f01bd3a4b0e87b32215cd4cdf`
-- Manifest: `d6d7ebdf43229e6fa881c37b7786afe893f97464`
-- Native bridge: `7130a553f8e8a284fbaec436dd080f9d03c37044`
-- Type/API bridge: `25be8edc3cfd8c4a2cc25ab11fb797eb71d435ec`, `e70a33daa1a16256831f520d65ab95bab4903c74`
-- Browser action: `47f672ab7fb066ac5e3319fcd4d00d4b55a2f677`, `bd7b9ac00f238cd8474786e8f993234b52abac2e`, `12141084727f1af2ac45dfee96f9e41a6871aa41`
-- Regression contract: `20ca3ae586443764e88b3249bcfa3556db05e37e`
-
-## CI status at this record
-
-- Latest exact source/test head: `20ca3ae586443764e88b3249bcfa3556db05e37e`.
-- Actions #900 run `46233470097`: queued/pending when recorded; no jobs/artifact yet.
-- Earlier rapid-push runs #895–#899 were cancelled/superseded before complete execution; they are not code passes.
-- #894 (documentation audit head) was still in APK build at NDK install when last checked; its result does not validate the new native Player source.
-- Next gate: #900 exact head full CI/APK. If Kotlin/Gradle fails, inspect that job log and correct before any device candidate. If CI passes, extract APK hash and then test app-menu playback of a direct MP4 and actual PiP surface; do not claim old browser PiP or background MediaSession fixed.
-
-#702 baseline remains immutable. PR #10 remains Draft. No merge/release promotion until Galaxy acceptance.
+#702 baseline 보호, PR #10 Draft 유지, 릴리즈 승격 금지.

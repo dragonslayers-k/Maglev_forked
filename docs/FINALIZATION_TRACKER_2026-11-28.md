@@ -602,3 +602,10 @@ Do not continue document-only “feature progress.” Next source commits must f
 - #887 and #888 JS job logs confirm all preceding unit/contract groups passed, but the newly added PiP privacy assertion itself crashed Node with `SyntaxError: Invalid regular expression ... Unterminated group`. Root cause: malformed regex literal in `scripts/test-page-scan-mse.js`; this was a test-harness syntax error, not a failing product behavior assertion.
 - Fixed in commit `a5446293e7c72532b582f478fb002a143b4c96b9`: simplified the privacy check to a valid expression that scans only native `MaglevPiP` Log.i lines for prohibited URL/cookie/authorization/referer terms.
 - #887/#888 did not produce APKs; Build APK was skipped after JS checks failed. The Kotlin `getChildAt` compile error is corrected in `8c9bd3d5...`. A fresh CI run for the corrected source + test is required; do not call it a candidate until APK/sign/version/upload jobs pass.
+
+## UMD v0.1.1 대조 및 Maglev 증분 보강 구조 — 2026-11-30
+- 첨부 UMD MASTER v0.1.0보다 신규 저장소 main의 MASTER v0.1.1이 최신임을 확인. Architecture contracts, feature catalog, source porting map, phase gates, YTDLP integration decision 및 Barrel/Maglev reference 교차 검토.
+- 결정: Maglev UI/EngineHost/Rust Direct/Range/HLS/DASH/Torrent/WireGuard/Storage를 보존하고 UMD Intake → MediaCandidate → CapabilityResolver → EngineAdapter → OutputValidator 경계를 adapter/DTO로 증분 적용. 두 번째 AsyncStorage task queue/DirectFileEngine은 채택하지 않음.
+- UMD PR #20 Draft/unmerged head e1e34589e4e517ff291c4281edbef8434cc53134; current CI #424 failed at src/core/dash/manifestParser.ts(17,1) TS1005 '}' expected; native tests/APK jobs skipped. PR 설명의 과거 #280 pass는 current head proof가 아님.
+- #901 JS Typecheck failed: MaglevMockEngine missing openNativePlayer implementation (TS2420/TS2741); APK job skipped. Activity-only Media3 prototype 철회/제거, MediaSessionService + MediaController + PlayerView 구조로 재설계.
+- 상세 대조표/작업 순서: docs/MAGLEV_INCREMENTAL_REINFORCEMENT_PLAN_FROM_UMD_2026-11-30.md

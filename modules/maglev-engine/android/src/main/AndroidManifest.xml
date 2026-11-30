@@ -32,12 +32,6 @@
         android:requestLegacyExternalStorage="true"
         tools:targetApi="q">
 
-        <activity
-            android:name=".player.MaglevMediaPlayerActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
-            android:exported="false"
-            android:supportsPictureInPicture="true" />
-
         <service
             android:name=".service.MaglevTorrentService"
             android:foregroundServiceType="dataSync|specialUse"

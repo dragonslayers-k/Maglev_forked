@@ -31,7 +31,6 @@ export type MenuItemId =
   | 'save-image'
   | 'download-video'
   | 'download-stream'
-  | 'play-video'
   | 'save-poster'
   | 'open-tab'
   | 'copy'
@@ -61,7 +60,6 @@ export const mediaMenuCopy = {
   shareImageLink: '이미지 링크 공유',
   downloadVideo: '동영상 다운로드',
   downloadStream: '스트림 다운로드',
-  playVideo: '앱에서 재생',
   savePoster: '미리보기 이미지 저장',
   openVideoNewTab: '새 탭에서 동영상 열기',
   copyVideoAddress: '동영상 주소 복사',
@@ -196,7 +194,6 @@ export function buildMediaMenu(hit: MediaHit): MediaMenu {
     const cls = hit.videoClass;
     if (hit.url && cls === 'direct') items.push({ id: 'download-video', title: C.downloadVideo, icon: 'download', url: hit.url });
     else if (hit.url && (cls === 'hls' || cls === 'dash')) items.push({ id: 'download-stream', title: C.downloadVideo, icon: 'stream', url: hit.url });
-    if (hit.url) items.push({ id: 'play-video', title: C.playVideo, icon: 'stream', url: hit.url });
     else {
       if (hit.poster) items.push({ id: 'save-poster', title: C.savePoster, icon: 'download', url: hit.poster });
       note = cls === 'blob' ? C.videoBlob : cls === 'data' ? C.videoInline : C.videoNone;

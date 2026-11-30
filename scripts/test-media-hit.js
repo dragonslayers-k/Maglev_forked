@@ -20,12 +20,6 @@ const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
   const M = await import('../utils/browser/mediaHit.ts');
   const S = await import('../utils/browser/mediaHitScript.ts');
   const PAGE = 'https://example.com/a/b/page.html?x=1#top';
-  const nativePlayer = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/player/MaglevMediaPlayerActivity.kt');
-  const nativeManifest = read('modules/maglev-engine/android/src/main/AndroidManifest.xml');
-  const nativeGradle = read('modules/maglev-engine/android/build.gradle');
-  check('native player Activity is registered for Android PiP', nativePlayer.includes('ExoPlayer.Builder') && nativePlayer.includes('PlayerView') && nativeManifest.includes('.player.MaglevMediaPlayerActivity') && nativeManifest.includes('android:supportsPictureInPicture="true"'));
-  check('native player includes direct, HLS and DASH playback dependencies', nativeGradle.includes('media3-exoplayer:1.5.1') && nativeGradle.includes('media3-exoplayer-hls:1.5.1') && nativeGradle.includes('media3-exoplayer-dash:1.5.1'));
-
   const payload = (o) => ({ type: 'maglev-media-hit', pageUrl: PAGE, ...o });
   const ids = (m) => m.items.map((i) => i.id);
 
@@ -74,11 +68,11 @@ const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
   check('image rows carry the address', imgMenu.items.every((i) => i.url === 'https://example.com/i/cat.jpg') && imgMenu.note === null);
 
   const mp4 = M.buildMediaMenu(M.parseMediaHit(payload({ kind: 'video', src: 'https://a.test/v.mp4' })));
-  check('direct video rows', JSON.stringify(ids(mp4)) === JSON.stringify(['download-video', 'play-video', 'open-tab', 'copy']), ids(mp4));
-  check('direct video titles', mp4.items.map((i) => i.title).join('|') === '동영상 다운로드|앱에서 재생|새 탭에서 동영상 열기|동영상 주소 복사');
+  check('direct video rows', JSON.stringify(ids(mp4)) === JSON.stringify(['download-video', 'open-tab', 'copy']), ids(mp4));
+  check('direct video titles', mp4.items.map((i) => i.title).join('|') === '동영상 다운로드|새 탭에서 동영상 열기|동영상 주소 복사');
 
   const hls = M.buildMediaMenu(M.parseMediaHit(payload({ kind: 'video', src: 'https://a.test/m.m3u8' })));
-  check('hls goes to the stream path and native player', ids(hls)[0] === 'download-stream' && ids(hls)[1] === 'play-video' && hls.items[0].title === '동영상 다운로드', ids(hls));
+  check('hls goes to the stream path', ids(hls)[0] === 'download-stream' && hls.items[0].title === '동영상 다운로드', ids(hls));
 
   const blob = M.buildMediaMenu(M.parseMediaHit(payload({ kind: 'video', src: 'blob:https://example.com/u', poster: '/p.jpg' })));
   check('blob video: plain note, found tray, no download, no copy', !!blob.note && /직접 저장할 수 없는 방식/.test(blob.note) && ids(blob).includes('show-found') && !ids(blob).includes('download-video') && !ids(blob).includes('copy'), ids(blob));

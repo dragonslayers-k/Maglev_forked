@@ -1072,18 +1072,6 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         onClose={() => setMediaHit(null)}
         onSave={(_h, u) => downloadLink(u)}
         onStream={streamFromHit}
-        onPlay={(hit, mediaUrl) => {
-          const mime = hit.videoClass === 'hls'
-            ? 'application/vnd.apple.mpegurl'
-            : hit.videoClass === 'dash'
-              ? 'application/dash+xml'
-              : 'video/*';
-          void maglevEngine.openNativePlayer(mediaUrl, mime, hit.alt || '동영상', hit.pageUrl, page?.userAgent ?? undefined)
-            .then((result) => {
-              if (!result.ok) showNotice({ message: result.message || '앱 재생기를 열지 못했습니다.' }, 4500);
-            })
-            .catch(() => showNotice({ message: '앱 재생기를 열지 못했습니다.' }, 4500));
-        }}
         onOpenNewTab={(u) => openLinkInTab(u, false)}
         onCopy={(u) => void copy(u)}
         onShare={(u) => {
