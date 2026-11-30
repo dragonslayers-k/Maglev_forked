@@ -661,7 +661,8 @@ Do not continue document-only “feature progress.” Next source commits must f
 - #904 run 46412336070 CI SUCCESS，但源 commit 4546103 是 tracker-only；App source 与 #902 相同。用户安装确认 YouTube/audio、PiP、background playback、browser recording 均不可用。USER ACCEPTANCE = FAIL；#904 不是功能修复 APK。
 - #907/#908/#909/#910/#911 是 YouTube format fallback / exact DASH audio manifest 路径相关 CI。#911 run 46423972062 在后续提交到达后 CANCELLED；不能计为通过。
 - #916 run 46426557010, SHA e5a42f8ed1dc3a1eeb6b9267143f9e63dfbb8a42: JS typecheck FAILED。错误是 MaglevMockEngine.ts 使用 YtDlpRuntimeStatus、YtDlpUpdateChannel、YtDlpRuntimeUpdate 但未 import；Rust/WireGuard/ABI/ARM64 passed，Unit tests 与 APK build skipped。
-- 修复提交 0d644ed362270da7046d113f4bacf1a8f5d9ca5f 补齐 mock imports。#917 run 46431930852 正在对此 exact head 执行 CI；Contract passed，JS typecheck/Rust/ARM64 正在运行，尚无 APK artifact。
+- 修复提交 0d644ed362270da7046d113f4bacf1a8f5d9ca5f 补齐 mock imports。#917 run 46431930852：TypeScript typecheck passed，但 Unit/Contract tests failed，因为新 scripts/test-ytdlp-runtime.js 在 ES module 项目中使用 CommonJS require。Contract、Rust tests、ABI、ARM64 与 x86_64 native build passed；Build APK skipped，无 APK artifact。
+- 修复提交 4fbaed39fe7420652f74addb4ce21a27511a9e89 将测试改为 ESM import。#920 run 46432328607 正在等待启动；目前 jobs 尚未返回。
 - #902/#904/#893/#881 均不作为最终候选。#702 immutable；PR #10 Draft。
 
 ### 强制安装前验证（用户明确要求）
