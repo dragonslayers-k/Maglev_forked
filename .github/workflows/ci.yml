@@ -398,6 +398,10 @@ jobs:
 
       - name: Install x86_64 APK and run blocking emulator E2E
         uses: reactivecircus/android-emulator-runner@v2
+        # GitHub hosted runners launch the emulator without KVM; explicitly allow
+        # Android Emulator's TCG software CPU fallback when accel is disabled.
+        env:
+          ANDROID_I_WANT_MY_TCG: yes
         with:
           api-level: 34
           arch: x86_64
