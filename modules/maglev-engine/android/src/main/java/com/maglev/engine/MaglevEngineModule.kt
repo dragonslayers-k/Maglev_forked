@@ -31,6 +31,7 @@ import com.maglev.engine.update.UpdateNotices
 import com.maglev.engine.util.Json
 import com.maglev.engine.network.AppHttpRoute
 import com.maglev.engine.wireguard.WireGuardController
+import com.maglev.engine.youtube.YtdlpRuntimePackageCatalog
 import com.maglev.engine.youtube.YoutubeDownload
 import expo.modules.interfaces.permissions.PermissionsResponseListener
 import expo.modules.kotlin.Promise
