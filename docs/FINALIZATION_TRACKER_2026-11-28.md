@@ -772,3 +772,46 @@ Do not continue document-only “feature progress.” Next source commits must f
 - Inspection of the exact E2E script showed every post-boot ADB command was wrapped in only `timeout 12s`, including the first `adb shell settings` and `adb install`. This is too aggressive for a cold TCG emulator / first ADB shell and package install; exit 124 was a command timeout, not emulator boot failure. The previous script also did not print which ADB substep was running, making the failure opaque.
 - Fix commit `cb61ab71653cc9bb652a6057b94e8497dba967f1` in `.github/scripts/emulator-e2e.sh`: label each operation, use 45s for initial shell settings, 180s for APK install, 60s for package verification, and 600s for Maestro; emit failure diagnostics and preserve device/logcat evidence. Boot/online polling remains bounded and the action retains the 18-minute step timeout. This keeps the E2E blocking and does not relax the release gate.
 - Next acceptance: latest-head CI must reach the labeled install step, install the x86_64 APK, run Maestro and pass; only then should the ARM64 APK upload step execute. No final APK/release promotion before that.
+
+
+## CI incident ledger — 2026-12-01 (runs #949–#961)
+
+This is the authoritative failure-prevention record. Do not repeat a fix or launch another full emulator run without checking the relevant failure signature and latest job log.
+
+### Run-by-run evidence
+
+| Run | Head / scope | Result | Verified failure or note |
+|---|---|---|---|
+| #949 | `475cd8b` emulator profile/resource adjustment | failure | Emulator booted only after a long wait; E2E shell failed with syntax error (`expecting "done"`). |
+| #950 | `fc1bbad` tracker follow-up | failure | Same E2E shell syntax error after ~13m44s boot wait; no app install or Maestro execution. |
+| #951–#952 | rapid follow-up commits | cancelled | Superseded by subsequent pushes; not evidence of app failure. |
+| #953 | `c82736d` test script refactor | failure | JS/contract validation rejected the new script-based E2E arrangement. |
+| #954 | `aad7392` test adjustment | failure | JS/contract tests still failed; APK job skipped. |
+| #955–#958 | repeated corrective pushes | cancelled / superseded | Multiple near-immediate CI runs created noise and did not provide independent E2E evidence. |
+| #959 | `d17266c` test/import correction | failure | JS/contract checks passed; APK job reached emulator E2E but failed. |
+| #960 | `cb61ab7` | cancelled | Superseded run. |
+| #961 | `4ca8ef6` | failure | JS, contract, Rust and native ABI builds passed. Emulator boot completed (~301.5s), `hide-error-dialogs` passed, but `adb install -r` timed out after 180s (exit 124). Maestro never started; no release APK artifact was uploaded. |
+
+### Confirmed root cause progression
+
+1. #949/#950 were not emulator boot failures alone: the shell script itself had a syntax defect. Correcting the script was required before interpreting later E2E results.
+2. #953/#954 exposed stale test contracts and an import error during the refactor. Tests must validate the workflow-to-script relationship, not demand an inline Maestro command in YAML.
+3. #961 proved the emulator can boot and ADB can issue shell commands. The current blocker is specifically the large x86_64 APK installation through the default streaming `adb install -r` path on a slow TCG software emulator. Increasing the same timeout alone would hide transfer vs PackageManager failure and could consume the job budget without diagnostics.
+
+### Corrective implementation after #961
+
+- Commit `c761f26746097f159eb5fdc67c0ad26f69cf1806`: split APK transfer and PackageManager installation into separately bounded phases. Use `adb push` to `/data/local/tmp`, then `adb shell pm install -r -g`; record APK size and capture device disk, memory and logcat diagnostics on failure.
+- Commit `1c1b2492a0e38a0184c9fbccab22beedf87092d5`: allocate 4 emulator cores / 3 GiB RAM and increase the emulator job ceiling to 30 minutes. Individual boot, push, install and Maestro phases remain bounded.
+- This install path is a hypothesis-driven correction, not yet proven. Validate it on the next single CI run. If push succeeds but PackageManager install fails, inspect saved logcat/disk/memory evidence and fix that distinct cause; do not blindly extend timeouts.
+- Avoid rapid duplicate commits that cancel each other's runs. Wait for one latest-head run to finish its early gates before making the next correction, unless a clear source-level defect is found.
+
+### Release gate remains unchanged
+
+- [ ] JS checks and contract tests pass on the exact candidate SHA.
+- [ ] Rust tests and both required native ABI builds pass.
+- [ ] Emulator boots within the bounded window.
+- [ ] APK push and PackageManager install both pass.
+- [ ] Installed package identity/version is verified.
+- [ ] Maestro flows actually execute and pass; upload JUnit/debug evidence.
+- [ ] ARM64 APK artifact is present, signature/version/ABI verified, and SHA-256 recorded.
+- [ ] No unverified commit is merged into main/dev or published as a release; preserve protected #702 baseline.
