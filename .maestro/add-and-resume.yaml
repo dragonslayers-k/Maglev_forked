@@ -20,6 +20,6 @@ name: add-and-resume
       id: "transfer-card"
     timeout: 45000
 - extendedWaitUntil:
-    visible: "Pause .*"
+    visible: "일시 정지 .*|Pause .*"
     timeout: 90000
 - runFlow: subflows/remove-all-with-files.yaml

@@ -32,7 +32,7 @@ name: browser-clear
 - assertVisible: ".*Big_Buck_Bunny_360_10s_2MB\\.mp4, .*" # another file is still listed
 # Clear all: button "Clear" with accessibilityLabel "Clear the list of found files" (foundTray.clearLabel). No confirmation, an Undo line appears.
 - tapOn: "찾은 파일 목록 지우기|Clear the list of found files"
-- assertVisible: "No files found yet" # constants/copy.ts empty.browser.noFiles.title (FoundTray.tsx)
+- assertVisible: "아직 찾은 파일이 없습니다|No files found yet" # constants/copy.ts empty.browser.noFiles.title (FoundTray.tsx)
 # Close the tray and open the next page in the address bar. Address field is app/browser.tsx:268.
 # Assumption: Back closes the open Sheet (components/ui/Sheet.tsx) before the browser's own back handler runs. Verify on device.
 - pressKey: Back

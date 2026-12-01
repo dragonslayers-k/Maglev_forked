@@ -7,7 +7,7 @@ name: onboarding
 - runFlow:
     file: subflows/wait-for-app.yaml
     env:
-      TEXT: "Get started"
+      TEXT: "시작하기|Get started"
 - assertVisible: "토렌트, 웹 링크, 동영상을 한곳에서 관리하세요."
 - runFlow: subflows/onboarding-steps.yaml
 - extendedWaitUntil:

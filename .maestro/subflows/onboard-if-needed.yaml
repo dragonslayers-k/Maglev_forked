@@ -5,8 +5,8 @@ appId: com.maglev.plus
 - runFlow:
     file: wait-for-app.yaml
     env:
-      TEXT: "Get started|Transfers|전송"
+      TEXT: "시작하기|Get started|전송|Transfers"
 - runFlow:
     when:
-      visible: "Get started"
+      visible: "시작하기|Get started"
     file: onboarding-steps.yaml
