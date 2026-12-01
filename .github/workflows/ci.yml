@@ -16,9 +16,9 @@ permissions:
   contents: read
 
 concurrency:
-  # v9: preserve active full CI/APK builds and run the evidence-driven input-ID fix independently. New commits may replace a pending run,
-  # but must never cancel the currently executing emulator/build job.
-  group: ci-${{ github.ref }}-v9
+  # v10: bypass the stale v9 emulator run which is still executing with the obsolete 600s suite limit.
+  # Preserve both runs; latest full-audit commit must start without waiting behind that obsolete E2E.
+  group: ci-${{ github.ref }}-v10
   cancel-in-progress: false
 
 jobs:
