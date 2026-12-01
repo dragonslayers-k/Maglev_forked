@@ -11,5 +11,5 @@ name: onboarding
 - assertVisible: "토렌트, 웹 링크, 동영상을 한곳에서 관리하세요."
 - runFlow: subflows/onboarding-steps.yaml
 - extendedWaitUntil:
-    visible: "Add a link"
+    visible: "링크 추가"
     timeout: 20000
