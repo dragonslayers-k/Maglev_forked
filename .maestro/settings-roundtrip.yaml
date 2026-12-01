@@ -8,31 +8,31 @@ appId: com.maglev.plus
 name: settings-roundtrip
 ---
 - runFlow: subflows/onboard-if-needed.yaml
-- tapOn: "Settings|설정"
+- tapOn: "설정|Settings"
 # Maestro applies "checked" BEFORE "index": only the switch is ever checked, so assert on it without an index (index 1 only works for taps and unfiltered matches).
 # Wi-Fi only is ON after onboarding (app/onboarding.tsx pre-selects it), so the round trip turns it OFF, checks it survives, then turns it back ON.
 # 1. Network > Wi-Fi only: a Toggle labelled "Wi-Fi only" (app/settings/network.tsx). The row title is also "Wi-Fi only", so index 1 is the switch.
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Network"
+      ROW: "네트워크|Network"
 - extendedWaitUntil:
-    visible: "Wi-Fi only"
+    visible: "Wi-Fi에서만|Wi-Fi only"
     timeout: 20000
 - tapOn:
-    text: "Wi-Fi only"
+    text: "Wi-Fi에서만|Wi-Fi only"
     index: 1
 - assertNotVisible:
-    text: "Wi-Fi only"
+    text: "Wi-Fi에서만|Wi-Fi only"
     checked: true
 - tapOn: "Go back"
 # 2. Speed and sharing > Download limit: ChipGroup chip "2 MB/s" (components/settings/SpeedSection.tsx). The same chip is in the Upload limit group, so index 0 is the download group.
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Speed and sharing"
+      ROW: "속도 및 공유|Speed and sharing"
 - extendedWaitUntil:
-    visible: "Download limit"
+    visible: "다운로드 제한|Download limit"
     timeout: 20000
 - tapOn:
     text: "2 MB/s"
@@ -46,13 +46,13 @@ name: settings-roundtrip
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Appearance"
+      ROW: "화면 모양|Appearance"
 - extendedWaitUntil:
-    visible: "Font"
+    visible: "글꼴|Font"
     timeout: 20000
 - tapOn: "Retro\\..*"
 - assertVisible:
-    text: "Retro\\..*"
+    text: "레트로\\..*|Retro\\..*"
     checked: true
 # Kill the process and relaunch. Persistence goes through the settings store, not the screen.
 - stopApp
@@ -60,32 +60,32 @@ name: settings-roundtrip
 - runFlow:
     file: subflows/wait-for-app.yaml
     env:
-      TEXT: "Get started|Transfers"
-- tapOn: "Settings|설정"
+      TEXT: "시작하기|Get started|전송|Transfers"
+- tapOn: "설정|Settings"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Network"
+      ROW: "네트워크|Network"
 - extendedWaitUntil:
-    visible: "Wi-Fi only"
+    visible: "Wi-Fi에서만|Wi-Fi only"
     timeout: 20000
 - assertNotVisible:
-    text: "Wi-Fi only"
+    text: "Wi-Fi에서만|Wi-Fi only"
     checked: true
 # Restore the default (ON) now (no font change has been made yet in this phase)
 - tapOn:
-    text: "Wi-Fi only"
+    text: "Wi-Fi에서만|Wi-Fi only"
     index: 1
 - assertVisible:
-    text: "Wi-Fi only"
+    text: "Wi-Fi에서만|Wi-Fi only"
     checked: true
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Speed and sharing"
+      ROW: "속도 및 공유|Speed and sharing"
 - extendedWaitUntil:
-    visible: "Download limit"
+    visible: "다운로드 제한|Download limit"
     timeout: 20000
 - assertVisible:
     text: "2 MB/s"
@@ -98,14 +98,14 @@ name: settings-roundtrip
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Appearance"
+      ROW: "화면 모양|Appearance"
 - extendedWaitUntil:
-    visible: "Font"
+    visible: "글꼴|Font"
     timeout: 20000
 - assertVisible:
-    text: "Retro\\..*"
+    text: "레트로\\..*|Retro\\..*"
     checked: true
 - tapOn: "Clean\\..*"
 - assertVisible:
-    text: "Clean\\..*"
+    text: "깔끔한\\..*|Clean\\..*"
     checked: true

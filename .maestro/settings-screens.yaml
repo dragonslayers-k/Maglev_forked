@@ -7,7 +7,7 @@ appId: com.maglev.plus
 name: settings-screens
 ---
 - runFlow: subflows/onboard-if-needed.yaml
-- tapOn: "Settings"
+- tapOn: "설정|Settings"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
