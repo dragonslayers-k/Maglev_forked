@@ -89,6 +89,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
+      - name: Validate Maestro flow package IDs and suite timeout
+        run: node scripts/test-maestro-flow-contracts.js
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -414,7 +417,7 @@ jobs:
 
       - name: Install x86_64 APK and run blocking emulator E2E
         uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 30
+        timeout-minutes: 45
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
           MAESTRO_CLI_NO_ANALYTICS: '1'
