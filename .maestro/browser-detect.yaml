@@ -8,17 +8,17 @@ name: browser-detect
 # maglev://browser?url= loads the page (utils/browserUrl.ts browserIntentRoute; NATIVE_CONTRACT 24.7).
 - openLink: "maglev://browser?url=https%3A%2F%2Ftest-videos.co.uk%2Fbigbuckbunny%2Fmp4-h264"
 - extendedWaitUntil:
-    visible: "Address|주소" # app/browser.tsx:268 TextInput accessibilityLabel="Address|주소"
+    visible: "주소|Address" # app/browser.tsx:268 TextInput accessibilityLabel="Address|주소"
     timeout: 30000
 # maglev://browser?url= only PREFILLS the address bar since 0.19 (app/browser.tsx: an external link never loads by itself), so submit it.
-- tapOn: "Address|주소"
+- tapOn: "주소|Address"
 - pressKey: Enter
 # Found-files indicator: "Files · N" (app/browser.tsx:344), accessibilityLabel "Files, N found" (:347).
 - extendedWaitUntil:
-    visible: "Files . [1-9][0-9]*" # app/browser.tsx:344
+    visible: "파일 . [1-9][0-9]*|Files . [1-9][0-9]*" # app/browser.tsx:344
     timeout: 90000
-- tapOn: "Files . [1-9][0-9]*" # app/browser.tsx:348-352 opens FoundTray
-- assertVisible: "Files" # components/browser/FoundTray.tsx:103 Sheet title "Files"
+- tapOn: "파일 . [1-9][0-9]*|Files . [1-9][0-9]*" # app/browser.tsx:348-352 opens FoundTray
+- assertVisible: "파일|Files" # components/browser/FoundTray.tsx:103 Sheet title "Files"
 # A small media file (under 1 MiB) can be hidden by "Hide small files" (foundFilter.ts SMALL_MEDIA_BYTES): show them when the tray says so.
 - runFlow:
     when:
@@ -32,11 +32,11 @@ name: browser-detect
 - tapOn: ".*Big_Buck_Bunny_360_10s_1MB\\.mp4, .*" # FoundTray.tsx:118 tap starts FoundDownloadSheet
 # Name, size and folder sheet (FoundDownload.tsx:114 title "Download|다운로드"). Start enables after the probe.
 - extendedWaitUntil:
-    visible: "Start" # components/browser/FoundDownload.tsx:141 Button label "Start"
+    visible: "시작|Start" # components/browser/FoundDownload.tsx:141 Button label "Start"
     timeout: 60000
-- tapOn: "Start"
+- tapOn: "시작|Start"
 - extendedWaitUntil:
-    visible: "Added to Transfers." # constants/copy.ts:106 notices.browser.addedToTransfers
+    visible: "다운로드 목록에 추가했습니다.|Added to Transfers." # constants/copy.ts:106 notices.browser.addedToTransfers
     timeout: 30000
 # Leave the browser stack screen (it covers the tabs). "Go back" is app/browser.tsx:220.
 - repeat:

@@ -36,7 +36,7 @@ export function NewFeedSheet({ visible, onClose, onSubmit }: NewFeedSheetProps) 
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="New feed" subtitle="Paste the address of an RSS or Atom feed." testID="new-feed-sheet">
+    <Sheet visible={visible} onClose={onClose} title="새 피드" subtitle="RSS 또는 Atom 피드 주소를 입력하세요." testID="new-feed-sheet">
       <TextField
         onSurface
         value={url}
@@ -52,12 +52,12 @@ export function NewFeedSheet({ visible, onClose, onSubmit }: NewFeedSheetProps) 
         onSubmitEditing={submit}
         editable={!busy}
         error={error ?? undefined}
-        accessibilityLabel="Feed address"
+        accessibilityLabel="피드 주소"
         autoFocus
       />
       <View style={styles.actions}>
-        <Button label="Cancel" variant="ghost" onPress={onClose} />
-        <Button label={busy ? 'Checking' : 'Add feed'} onPress={submit} loading={busy} disabled={url.trim().length === 0} />
+        <Button label="취소" variant="ghost" onPress={onClose} />
+        <Button label={busy ? '확인 중' : '피드 추가'} onPress={submit} loading={busy} disabled={url.trim().length === 0} />
       </View>
     </Sheet>
   );

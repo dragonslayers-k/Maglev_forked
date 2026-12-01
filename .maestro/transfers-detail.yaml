@@ -15,16 +15,16 @@ name: transfers-detail
     visible: "Detail section"
     timeout: 60000
 # SegmentedControl accessibilityLabel: app/torrent/[id].tsx:851
-- assertVisible: "Files"
-- assertVisible: "Peers"
-- assertVisible: "Trackers"
-- assertVisible: "Pieces"
+- assertVisible: "파일|Files"
+- assertVisible: "피어|Peers"
+- assertVisible: "트래커|Trackers"
+- assertVisible: "조각|Pieces"
 # Since 0.30 the default Compact download page (Settings > Appearance > Download page) has no six-box grid: the "Download" and "Size"
 # boxes (components/detail/TorrentStats.tsx) only show in Detailed. Compact shows the progress card, a
 # Speed row and the Saved to row, so check those instead.
-- assertVisible: "Speed"
-- assertVisible: "Saved to"
-- tapOn: "Files"
+- assertVisible: "속도|Speed"
+- assertVisible: "저장 위치|Saved to"
+- tapOn: "파일|Files"
 # File row label: `${file.path}, ${size}, ${pct} percent, ${priority}` (components/detail/FileListRow.tsx:48). Rows are sorted by name and the
 # list is long (Sintel has subtitle files before the .mp4, and the torrent can finish in seconds on CI), so match any row, not an .mp4.
 - extendedWaitUntil:

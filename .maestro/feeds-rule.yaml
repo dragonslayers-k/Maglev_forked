@@ -3,10 +3,10 @@ appId: com.maglev.plus
 name: feeds-rule
 ---
 - runFlow: subflows/onboard-if-needed.yaml
-- tapOn: "Feeds"                                    # from app/(tabs)/_layout.tsx:170
-- tapOn: "New feed"                                 # from app/(tabs)/feeds.tsx:337
+- tapOn: "피드|Feeds"                                    # from app/(tabs)/_layout.tsx:170
+- tapOn: "새 피드|New feed"                                 # from app/(tabs)/feeds.tsx:337
 - inputText: "https://archive.org/services/collection-rss.php?collection=opensource_movies"
-- tapOn: "Add feed"                                 # from components/feeds/NewFeedSheet.tsx:65
+- tapOn: "피드 추가|Add feed"                                 # from components/feeds/NewFeedSheet.tsx:65
 # A leftover feed from an earlier run makes the sheet say "You already follow this feed." and stay open: close it and use that feed.
 - runFlow:
     when:
