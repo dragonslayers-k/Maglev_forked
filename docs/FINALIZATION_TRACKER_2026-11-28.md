@@ -853,3 +853,12 @@ This is the authoritative failure-prevention record. Do not repeat a fix or laun
 - Correction in one atomic commit: set MAESTRO_DRIVER_STARTUP_TIMEOUT=240000 (4 minutes) in the emulator job, consistent with Maestro CI guidance for slow runners; export and log the effective timeout and Maestro version in the E2E script. Keep the existing bounded 600s suite timeout and upload logcat/Maestro debug evidence on failure.
 - This is a targeted timeout adjustment, not yet verified. The next run must demonstrate the driver port becomes reachable and the flows actually execute; if it still times out, inspect instrumentation/port logs and do not repeatedly increase the timeout without a new root-cause finding.
 - #983 did not upload a user-facing ARM64 APK. Release gates remain open; no merge/release.
+
+
+### CI incident #984 — locale mismatch and stale Maestro app IDs (2026-12-01)
+
+- Run #984 (46575947085, commit 3a5f24361f5b5f0a5496beede8854e414ad09c11) passed JS checks, contracts, Rust tests, ARM64/x86_64 native builds, APK build/signing/version checks, emulator boot, APK push/install, and pm path com.maglev.plus. Maestro driver startup timeout adjustment worked: Maestro 2.13.0 connected and began running flows.
+- Uploaded emulator-evidence artifact (15453704970) confirms Android displayed Korean permission/onboarding text while tests asserted English (“Know when it is done”); hierarchy explicitly showed Korean body text and “허용”/“나중에”. The top-level onboarding flow still used invalid com.maglev.plus.plus; several other root-level flows retained com.maglev.plus.plus, and search-title-lines retained com.maglev. The previous partial appId edits missed top-level flow files.
+- Fix: normalize all top-level .maestro/*.yaml appId declarations to com.maglev.plus; set Android locale to en-US with cmd locale set en-US before launching any flow and fail early unless persist.sys.locale verifies en-US. Keep the 240000ms driver startup timeout.
+- Artifact log also shows severe system-service ANRs/crashes on the TCG emulator (Bluetooth/GMS and PackageManager resolver), plus suite timeout after 600s. Once locale/app IDs are corrected, inspect remaining flow result individually; if emulator overload remains, tune profile or split execution with evidence rather than silently skipping tests.
+- #984 did not upload user-facing ARM64 APK. Release gates remain open; no merge/release.

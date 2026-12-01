@@ -1,5 +1,5 @@
 # First launch: onboarding to an empty Transfers screen.
-appId: com.maglev.plus.plus
+appId: com.maglev.plus
 name: onboarding
 ---
 - launchApp:

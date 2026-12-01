@@ -1,7 +1,7 @@
 # Ad blocking in the Browser: the per-site switch in "This page" and the global "Ad blocking" setting.
 # Ad blocking UI exists (app/browser.tsx:383 per-site row, app/settings/browser.tsx:119 global toggle), so this file is kept.
 # Test page: https://test-videos.co.uk/bigbuckbunny/mp4-h264 (no ads expected, so the "N blocked" count is not asserted).
-appId: com.maglev.plus.plus
+appId: com.maglev.plus
 name: browser-blocking
 ---
 - runFlow: subflows/onboard-if-needed.yaml
