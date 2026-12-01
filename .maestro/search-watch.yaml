@@ -1,4 +1,4 @@
-# Add the current query to Watches, then verify persisted state in Settings and remove it again.
+# Add the current query to Watches, verify persisted state in Settings, then remove it.
 appId: com.maglev.plus
 name: search-watch
 ---
@@ -11,8 +11,9 @@ name: search-watch
 - extendedWaitUntil:
     visible: "추가 .*|Add .*"
     timeout: 90000
-- tapOn: "이 검색을 관심 등록|관심 등록|Watch this search|Watch"
-# The watch action reports via a transient notice; assert the durable entry in Settings instead.
+- tapOn:
+    id: "search-watch"
+# The transient notice is not durable in the hierarchy; verify the saved watch in Settings.
 - tapOn: "설정|Settings"
 - runFlow:
     file: subflows/open-settings-row.yaml
@@ -23,9 +24,9 @@ name: search-watch
     timeout: 15000
 - tapOn: "삭제|Delete"
 - extendedWaitUntil:
-    visible: "관심 항목을 삭제할까요\\?|Delete this watch\\?"
+    visible: "관심 항목을 삭제할까요?\\?|Delete this watch\\?"
     timeout: 10000
-# Watch settings use the app's own Dialog with a Delete action, not an Android native alert.
+# This is the app's custom Dialog action, not android:id/button1.
 - tapOn: "삭제|Delete"
 - extendedWaitUntil:
     notVisible: "Sintel"
