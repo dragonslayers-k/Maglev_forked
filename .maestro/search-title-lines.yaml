@@ -29,7 +29,7 @@ name: search-title-lines
 - tapOn:
     text: "2"                                       # NEW: depends on result-name-lines change (chip label, NAME_LINES in search-providers.tsx)
     below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 - tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
     visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
@@ -48,7 +48,7 @@ name: search-title-lines
 - tapOn:
     text: "1"                                       # NEW: depends on result-name-lines change (NAME_LINES label "1")
     below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 - tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
     visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
@@ -67,7 +67,7 @@ name: search-title-lines
 - tapOn:
     text: "Full name|전체 이름"                               # NEW: depends on result-name-lines change (NAME_LINES label "Full name|전체 이름")
     below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 - tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
     visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
@@ -86,4 +86,4 @@ name: search-title-lines
 - tapOn:
     text: "2"                                       # NEW: depends on result-name-lines change
     below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"

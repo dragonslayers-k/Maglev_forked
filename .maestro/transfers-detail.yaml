@@ -37,7 +37,7 @@ name: transfers-detail
 # Priority sheet title for one file: app/torrent/[id].tsx:974
 - tapOn: "닫기|Close"
 # Sheet close: components/ui/Sheet.tsx:164
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 # Screen back button: components/ui/Screen.tsx:38
 - extendedWaitUntil:
     visible:

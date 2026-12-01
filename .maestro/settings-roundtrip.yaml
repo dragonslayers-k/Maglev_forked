@@ -25,7 +25,7 @@ name: settings-roundtrip
 - assertNotVisible:
     text: "Wi-Fi에서만|Wi-Fi only"
     checked: true
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 # 2. Speed and sharing > Download limit: ChipGroup chip "2 MB/s" (components/settings/SpeedSection.tsx). The same chip is in the Upload limit group, so index 0 is the download group.
 - runFlow:
     file: subflows/open-settings-row.yaml
@@ -41,7 +41,7 @@ name: settings-roundtrip
     text: "2 MB/s"
     index: 0
     selected: true
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 # 3. Appearance > Font: a RadioCard labelled "<title>. <description>" (app/settings/interface.tsx)
 - runFlow:
     file: subflows/open-settings-row.yaml
@@ -79,7 +79,7 @@ name: settings-roundtrip
 - assertVisible:
     text: "Wi-Fi에서만|Wi-Fi only"
     checked: true
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
@@ -92,9 +92,9 @@ name: settings-roundtrip
     index: 0
     selected: true
 - tapOn:
-    text: "Unlimited"
+    text: "제한 없음|Unlimited"
     index: 0
-- tapOn: "Go back"
+- tapOn: "뒤로 가기|Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
