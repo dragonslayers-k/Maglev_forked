@@ -13,7 +13,7 @@ name: search-watch
     visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 90000
 - tapOn:
-    text: "이 검색 관심 목록에 추가|관심 목록|Watch this search|Watch"                 # from app/(tabs)/search.tsx:675-680 (accessibilityLabel "Watch this search", copy.ts:499; label "Watch", copy.ts:498)
+    text: "이 검색을 관심 등록|관심 등록|Watch this search|Watch"                 # from app/(tabs)/search.tsx:675-680 (accessibilityLabel "Watch this search", copy.ts:499; label "Watch", copy.ts:498)
 - extendedWaitUntil:
     visible: "Watching \"Sintel\""                   # from app/(tabs)/search.tsx:535 and constants/copy.ts:500 (watchCopy.watching)
     timeout: 10000

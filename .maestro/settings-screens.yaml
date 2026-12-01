@@ -12,7 +12,7 @@ name: settings-screens
     file: subflows/open-settings-row.yaml
     env:
       ROW: "앱 정보|About"
-- assertVisible: "Kaos 제작|Built by Kaos"
+- assertVisible: "Maglev\\+ 정보|Open-source licence|GPL-3.0"
 - takeScreenshot: settings-about
 - tapOn: "뒤로 가기|Go back"
 - runFlow:

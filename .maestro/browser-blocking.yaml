@@ -7,7 +7,7 @@ name: browser-blocking
 - runFlow: subflows/onboard-if-needed.yaml
 - openLink: "maglev://browser?url=https%3A%2F%2Ftest-videos.co.uk%2Fbigbuckbunny%2Fmp4-h264"
 - extendedWaitUntil:
-    visible: "test-videos.co.uk" # app/browser.tsx:268
+    visible: ".*test-videos\\.co\\.uk.*" # app/browser.tsx:268
     timeout: 30000
 # maglev://browser?url= only PREFILLS the address bar since 0.19 (app/browser.tsx: an external link never loads by itself), so submit it.
 - tapOn:

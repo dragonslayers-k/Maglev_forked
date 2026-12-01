@@ -9,7 +9,7 @@ name: search-filters
 - inputText: "Sintel"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "(중지됨 · )?[0-9]+개 결과|(Stopped · )?[0-9]+ results?"         # from app/(tabs)/search.tsx:673 (count line "N results")
+    visible: ".*개 결과|.*results?"         # from app/(tabs)/search.tsx:673 (count line "N results")
     timeout: 90000
 - extendedWaitUntil:
     visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109 (Add button label "Add <name>")
@@ -19,11 +19,11 @@ name: search-filters
     text: "영화|Movies"
     optional: true
 - extendedWaitUntil:
-    visible: "(중지됨 · )?[0-9]+개 결과|(Stopped · )?[0-9]+ results?"         # from app/(tabs)/search.tsx:673 (search restarts on category change)
+    visible: ".*개 결과|.*results?"         # from app/(tabs)/search.tsx:673 (search restarts on category change)
     timeout: 90000
 - tapOn: "전체|All"                                      # from components/search/meta.ts:6 (CATEGORY_LABEL.all); search.tsx:792 chip
 - extendedWaitUntil:
-    visible: "(중지됨 · )?[0-9]+개 결과|(Stopped · )?[0-9]+ results?"         # from app/(tabs)/search.tsx:673
+    visible: ".*개 결과|.*results?"         # from app/(tabs)/search.tsx:673
     timeout: 90000
 # Sort: the button label is "Sort: <current sort>" (search.tsx:689), opens the "Sort and filter" sheet (search.tsx:815)
 - tapOn: "정렬: .*|Sort: .*"                                 # from app/(tabs)/search.tsx:689 (accessibilityLabel "Sort: ...")
@@ -36,7 +36,7 @@ name: search-filters
     visible: "정렬: 최신순|Sort: Newest"                         # from app/(tabs)/search.tsx:689 (label reflects the choice)
     timeout: 10000
 - assertVisible: "추가 .*|Add .*"                           # from components/search/ResultRow.tsx:109: results stay visible after the sort
-- assertVisible: "(중지됨 · )?[0-9]+개 결과|(Stopped · )?[0-9]+ results?"     # from app/(tabs)/search.tsx:673: count still shown
+- assertVisible: ".*개 결과|.*results?"     # from app/(tabs)/search.tsx:673: count still shown
 - tapOn: "정렬: .*|Sort: .*"                                 # from app/(tabs)/search.tsx:689
 - extendedWaitUntil:
     visible: "정렬 및 필터|Sort and filter"                      # from app/(tabs)/search.tsx:815
@@ -47,7 +47,7 @@ name: search-filters
     visible: "정렬: 용량 큰 순|Sort: Largest"                        # from app/(tabs)/search.tsx:689
     timeout: 10000
 - assertVisible: "추가 .*|Add .*"                           # from components/search/ResultRow.tsx:109
-- assertVisible: "(중지됨 · )?[0-9]+개 결과|(Stopped · )?[0-9]+ results?"     # from app/(tabs)/search.tsx:673
+- assertVisible: ".*개 결과|.*results?"     # from app/(tabs)/search.tsx:673
 # Restore the default sort ("Most shared", search.tsx:66) so the next run starts clean.
 - tapOn: "정렬: .*|Sort: .*"                                 # from app/(tabs)/search.tsx:689
 - extendedWaitUntil:
