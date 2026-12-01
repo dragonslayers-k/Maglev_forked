@@ -37,7 +37,7 @@ name: transfers-detail
 # Priority sheet title for one file: app/torrent/[id].tsx:974
 - pressKey: Back
 # Android Back dismisses the priority modal; then the detail header's explicit Go back control returns to Transfers.
-- tapOn: "Go back"
+- tapOn: "Go back|뒤로"
 - extendedWaitUntil:
     visible:
       id: "transfer-card"

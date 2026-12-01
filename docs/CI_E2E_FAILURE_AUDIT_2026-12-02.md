@@ -28,5 +28,5 @@
 - Kept the E2E gate blocking APK publication.
 - This is a test reliability correction based on #1033 evidence, not a declaration of E2E success.
 
-## Remaining acceptance gate
+## CI #1038 follow-up\n- The Maestro preflight rejected a selector spelling in the detail-flow fix because it no longer matched the existing explicit-back contract. Keep the modal Back dismissal, restore the accepted `Go back|뒤로` header selector, and rerun the full gate on the updated head.\n\n## Remaining acceptance gate
 Run the complete CI on this commit; inspect every failed flow's report/hierarchy; repeat evidence-driven corrections until all 18/18 flows pass. Then verify final signed APK artifact, SHA-256, package/version/versionCode and ABI set. No release/merge before the full gate passes.

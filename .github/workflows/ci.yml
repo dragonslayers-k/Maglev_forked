@@ -16,9 +16,9 @@ permissions:
   contents: read
 
 concurrency:
-  # v11: bypass stale v10 emulator/build runs tied to earlier selector commits; keep old runs intact.
-  # The latest audited selector set must start independently instead of queueing behind obsolete full E2E.
-  group: ci-${{ github.ref }}-v11
+  # v12: bypass stale v11 builds after the Maestro contract caught a selector mismatch.
+  # Keep prior runs intact; verify the corrected, latest selector set independently.
+  group: ci-${{ github.ref }}-v12
   cancel-in-progress: false
 
 jobs:
