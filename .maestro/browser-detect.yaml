@@ -8,10 +8,10 @@ name: browser-detect
 # maglev://browser?url= loads the page (utils/browserUrl.ts browserIntentRoute; NATIVE_CONTRACT 24.7).
 - openLink: "maglev://browser?url=https%3A%2F%2Ftest-videos.co.uk%2Fbigbuckbunny%2Fmp4-h264"
 - extendedWaitUntil:
-    visible: "Address" # app/browser.tsx:268 TextInput accessibilityLabel="Address"
+    visible: "Address|주소" # app/browser.tsx:268 TextInput accessibilityLabel="Address|주소"
     timeout: 30000
 # maglev://browser?url= only PREFILLS the address bar since 0.19 (app/browser.tsx: an external link never loads by itself), so submit it.
-- tapOn: "Address"
+- tapOn: "Address|주소"
 - pressKey: Enter
 # Found-files indicator: "Files · N" (app/browser.tsx:344), accessibilityLabel "Files, N found" (:347).
 - extendedWaitUntil:
@@ -30,7 +30,7 @@ name: browser-detect
 - assertVisible: ".*(KB|MB|GB|—).*"
 # Row label is "<name>, <size> · <host>" (FoundTray.tsx:42).
 - tapOn: ".*Big_Buck_Bunny_360_10s_1MB\\.mp4, .*" # FoundTray.tsx:118 tap starts FoundDownloadSheet
-# Name, size and folder sheet (FoundDownload.tsx:114 title "Download"). Start enables after the probe.
+# Name, size and folder sheet (FoundDownload.tsx:114 title "Download|다운로드"). Start enables after the probe.
 - extendedWaitUntil:
     visible: "Start" # components/browser/FoundDownload.tsx:141 Button label "Start"
     timeout: 60000
@@ -41,10 +41,10 @@ name: browser-detect
 # Leave the browser stack screen (it covers the tabs). "Go back" is app/browser.tsx:220.
 - repeat:
     while:
-      notVisible: "Transfers" # the tab label, constants/copy.ts:349 tabsCopy.names.index
+      notVisible: "Transfers|전송" # the tab label, constants/copy.ts:349 tabsCopy.names.index
     commands:
       - tapOn: "Go back"
-- tapOn: "Transfers"
+- tapOn: "Transfers|전송"
 # A browser download is a link download, so it renders as DownloadCard, which has no "transfer-card"
 # testID (only torrents' TransferCard does): match by name, as transfers-link-download.yaml does.
 # Card label: "<name>, <status>, ..." (components/transfers/DownloadCard.tsx accessibilityLabel).

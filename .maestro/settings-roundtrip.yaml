@@ -8,7 +8,7 @@ appId: com.maglev.plus
 name: settings-roundtrip
 ---
 - runFlow: subflows/onboard-if-needed.yaml
-- tapOn: "Settings"
+- tapOn: "Settings|설정"
 # Maestro applies "checked" BEFORE "index": only the switch is ever checked, so assert on it without an index (index 1 only works for taps and unfiltered matches).
 # Wi-Fi only is ON after onboarding (app/onboarding.tsx pre-selects it), so the round trip turns it OFF, checks it survives, then turns it back ON.
 # 1. Network > Wi-Fi only: a Toggle labelled "Wi-Fi only" (app/settings/network.tsx). The row title is also "Wi-Fi only", so index 1 is the switch.
@@ -61,7 +61,7 @@ name: settings-roundtrip
     file: subflows/wait-for-app.yaml
     env:
       TEXT: "Get started|Transfers"
-- tapOn: "Settings"
+- tapOn: "Settings|설정"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
