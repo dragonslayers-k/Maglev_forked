@@ -28,8 +28,6 @@ name: feeds-rule
 - inputText: "Maestro rule"
 - tapOn: "제목에 포함할 단어|Words the title must include"              # from components/feeds/RuleEditorSheet.tsx:85 (accessibilityLabel)
 - inputText: "debian"
-# The keyboard covers the Save button (it sits at the bottom of a scrolling sheet): close it, then scroll the sheet to the button.
-- hideKeyboard
 - scrollUntilVisible:
     element: "저장|Save"
     direction: DOWN
