@@ -50,7 +50,7 @@ name: settings-roundtrip
 - extendedWaitUntil:
     visible: "글꼴|Font"
     timeout: 20000
-- tapOn: "레트로\\..*|Retro\\..*"
+- tapOn: "레트로|Retro"
 - assertVisible:
     text: "레트로\\..*|Retro\\..*"
     checked: true
@@ -105,7 +105,7 @@ name: settings-roundtrip
 - assertVisible:
     text: "레트로\\..*|Retro\\..*"
     checked: true
-- tapOn: "깔끔하게\\..*|Clean\\..*"
+- tapOn: "깔끔하게|Clean"
 - assertVisible:
     text: "깔끔하게\\..*|Clean\\..*"
     checked: true
