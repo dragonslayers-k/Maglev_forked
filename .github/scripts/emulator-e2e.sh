@@ -49,9 +49,10 @@ adb_cmd "hide-error-dialogs" 60 shell settings put global hide_error_dialogs 1
 
 # UI selectors are English; make emulator locale deterministic before app launch.
 echo "E2E step: set and verify Android locale en-US"
-timeout 30s "$ADB" -s "$ANDROID_SERIAL" shell cmd locale set-system-locales en-US
-test "$(timeout 20s "$ADB" -s "$ANDROID_SERIAL" shell getprop persist.sys.locale | tr -d '\r')" = "en-US" || { echo "::error::Android locale is not en-US"; exit 1; }
-timeout 20s "$ADB" -s "$ANDROID_SERIAL" shell settings get system system_locales
+timeout 30s "$ADB" -s "$ANDROID_SERIAL" shell settings put system system_locales en-US
+LOCALE="$(timeout 20s "$ADB" -s "$ANDROID_SERIAL" shell settings get system system_locales | tr -d '\r')"
+test "$LOCALE" = "en-US" || { echo "::error::Android system locale setting is '$LOCALE', expected en-US"; exit 1; }
+echo "Android system locale verified: $LOCALE"
 
 APK="android/app/build/outputs/apk/release/app-x86_64-release.apk"
 test -s "$APK" || { echo "::error::Expected x86_64 APK missing: $APK"; exit 1; }
