@@ -18,8 +18,8 @@ permissions:
 concurrency:
   # v4: never cancel a running full CI/APK build when another commit arrives.
   # GitHub may replace an older pending run in this group, but the active build completes.
-  group: ci-${{ github.ref }}-v5
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}-v6
+  cancel-in-progress: true
 
 jobs:
   rust-test:
@@ -406,6 +406,7 @@ jobs:
 
       - name: Install x86_64 APK and run blocking emulator E2E
         uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 18
         # GitHub hosted runners launch the emulator without KVM; explicitly allow
         # Android Emulator's TCG software CPU fallback when accel is disabled.
         env:
