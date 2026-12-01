@@ -806,6 +806,7 @@ export default function SearchScreen() {
                     buttonRef={sortBtnRef}
                     onPress={() => setSortOpen(true)}
                     accessibilityLabel={`Sort: ${SORT_LABEL[prefs.sort]}`}
+                    testID="search-sort"
                   />
                 ) : null}
               </View>
