@@ -35,3 +35,11 @@
 
 ## Acceptance gate
 Run full CI on the latest branch head. Inspect any new failure from its own report and hierarchy. Final acceptance requires 18/18 Maestro flows, signed APK artifact, SHA-256, package/version/versionCode and ABI validation. Baseline #702, main and release remain unchanged.
+
+
+## Run #1055 evidence and corrections
+- CI #1055 run ID 46760183761, commit 4fa0a28c84f87025c19abe7c9df7a69f542a0e4f: JS, contract, Rust, both native ABI builds, APK build/signing/version checks and emulator installation passed; blocking E2E failed. Evidence artifact 15549692427 (emulator-evidence).
+- Actual E2E failure list: browser-clear expected the obsolete empty-state copy; browser-blocking could not find the current-page sheet's Browser settings entry by testID; search-filters expected a prefixed sort label but UI exposes the selected sort value; transfers-filters expected a Done chip/testID but the current filter UI exposes Seeding; settings-screens expected a removed Assistant row.
+- Corrected the flows to assert the actual empty-state copy, navigate to Browser settings through the Settings tab, check the visible sort label, filter Seeding via its actual chip label, and test current Subtitles and YouTube extractor settings instead of the removed Assistant row.
+- Updated the static flow contract to reflect the new selectors. These are evidence-based test updates; no product baseline or release was changed.
+- Next acceptance run must verify these fixes from its own E2E report. No user-facing APK is publishable until all flows pass.
