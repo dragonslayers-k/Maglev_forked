@@ -796,6 +796,7 @@ export default function SearchScreen() {
                   variant="ghost"
                   onPress={watchThisSearch}
                   accessibilityLabel={watchCopy.watchHint}
+                  testID="search-watch"
                 />
                 {hasResults ? (
                   <Button
