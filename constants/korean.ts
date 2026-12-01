@@ -771,6 +771,8 @@ const KO_UI: Record<string, string> = {
 
 
   // Korean coverage for UI selectors audited from the CI emulator hierarchy.
+  'New': '새 항목',
+  'Added to Transfers.': '다운로드 목록에 추가했습니다.',
   'Watching': '관심 목록에 추가했습니다',
   'You already follow this feed.': '이미 구독 중인 피드입니다.',
   'Delete rule': '규칙 삭제',
@@ -847,6 +849,10 @@ export function koUiText(value: string | null | undefined): string {
   if (pastMonth) return (pastMonth[2] ? pastMonth[2] + '년 ' : '') + ({ January: '1월', February: '2월', March: '3월', April: '4월', May: '5월', June: '6월', July: '7월', August: '8월', September: '9월', October: '10월', November: '11월', December: '12월' } as Record<string, string>)[pastMonth[1]];
   return value
     .replace(/^Watching ["“](.+)["”]$/, '$1 관심 목록에 추가했습니다')
+    .replace(/^Done · Seeding$/, '완료 · 시딩')
+    .replace(/^Paused, (\d+)$/, '일시 정지, $1')
+    .replace(/^All, (\d+)$/, '전체, $1')
+    .replace(/^(.+), no torrent link$/, '$1, 토렌트 링크 없음')
     .replace(/^Remove (.+)\?$/, '$1 항목을 삭제할까요?')
     .replace(/^Delete (.+) and files\?$/, '$1 및 파일을 삭제할까요?')
     .replace(/^([0-9]+) feeds? · ([0-9]+) new$/, '피드 $1개 · 새 항목 $2개')

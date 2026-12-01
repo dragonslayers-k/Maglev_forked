@@ -54,7 +54,7 @@ name: feeds-rule
 - tapOn: "뒤로 가기|Go back"                                  # in-app back button (components/ui/Screen.tsx:38)
 - tapOn: "피드 삭제|Remove feed"                              # from app/(tabs)/feeds.tsx:360 (feed bar button)
 - extendedWaitUntil:
-    visible: "Remove .*\\?"                         # sheet title "Remove <name>?" (feeds.tsx:279)
+    visible: ".*피드를 삭제할까요\\?|Remove .*\\?"                         # sheet title "Remove <name>?" (feeds.tsx:279)
     timeout: 10000
 # The sheet hides the feed bar behind it, so this matches only the sheet's confirm button.
 - tapOn: "피드 삭제|Remove feed"                              # from app/(tabs)/feeds.tsx:281 (sheet confirm)
