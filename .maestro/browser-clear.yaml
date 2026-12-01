@@ -23,11 +23,11 @@ name: browser-clear
 # A small media file (under 1 MiB) can be hidden by "Hide small files" (foundFilter.ts SMALL_MEDIA_BYTES): show them when the tray says so.
 - runFlow:
     when:
-      visible: "Show [0-9]+ hidden small files"
+      visible: "숨긴 작은 파일 [0-9]+개 보기|Show [0-9]+ hidden small files"
     commands:
-      - tapOn: "Show [0-9]+ hidden small files"
+      - tapOn: "숨긴 작은 파일 [0-9]+개 보기|Show [0-9]+ hidden small files"
 # Remove one item: each row has a Remove button labelled "Remove <name> from the list" (foundTray.remove, constants/copy.ts).
-- tapOn: "Big_Buck_Bunny_360_10s_1MB\\.mp4.*목록에서 삭제|Remove Big_Buck_Bunny_360_10s_1MB\\.mp4 from the list"
+- tapOn: "Big_Buck_Bunny_360_10s_1MB\\.mp4.*목록에서 제거|Remove Big_Buck_Bunny_360_10s_1MB\\.mp4 from the list"
 # The row label has ", " after the name; the Undo line "Removed <name>." does not, so it does not count as the row.
 - assertNotVisible: ".*Big_Buck_Bunny_360_10s_1MB\\.mp4, .*"
 - assertVisible: ".*Big_Buck_Bunny_360_10s_2MB\\.mp4, .*" # another file is still listed
