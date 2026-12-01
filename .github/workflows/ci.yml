@@ -16,10 +16,10 @@ permissions:
   contents: read
 
 concurrency:
-  # v4: never cancel a running full CI/APK build when another commit arrives.
-  # GitHub may replace an older pending run in this group, but the active build completes.
-  group: ci-${{ github.ref }}-v6
-  cancel-in-progress: true
+  # v7: preserve active full CI/APK builds. New commits may replace a pending run,
+  # but must never cancel the currently executing emulator/build job.
+  group: ci-${{ github.ref }}-v7
+  cancel-in-progress: false
 
 jobs:
   rust-test:
