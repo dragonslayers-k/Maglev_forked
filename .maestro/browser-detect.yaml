@@ -8,17 +8,18 @@ name: browser-detect
 # maglev://browser?url= loads the page (utils/browserUrl.ts browserIntentRoute; NATIVE_CONTRACT 24.7).
 - openLink: "maglev://browser?url=https%3A%2F%2Ftest-videos.co.uk%2Fbigbuckbunny%2Fmp4-h264"
 - extendedWaitUntil:
-    visible: "주소|Address" # app/browser.tsx:268 TextInput accessibilityLabel="Address|주소"
+    visible: "test-videos.co.uk" # app/browser.tsx:268 TextInput accessibilityLabel="Address|주소"
     timeout: 30000
 # maglev://browser?url= only PREFILLS the address bar since 0.19 (app/browser.tsx: an external link never loads by itself), so submit it.
-- tapOn: "주소|Address"
+- tapOn:
+    id: "browser-address"
 - pressKey: Enter
 # Found-files indicator: "Files · N" (app/browser.tsx:344), accessibilityLabel "Files, N found" (:347).
 - extendedWaitUntil:
     visible: "파일 . [1-9][0-9]*|Files . [1-9][0-9]*" # app/browser.tsx:344
     timeout: 90000
 - tapOn: "파일 . [1-9][0-9]*|Files . [1-9][0-9]*" # app/browser.tsx:348-352 opens FoundTray
-- assertVisible: "파일|Files" # components/browser/FoundTray.tsx:103 Sheet title "Files"
+- assertVisible: "감지 파일|Found files|Files" # components/browser/FoundTray.tsx:103 Sheet title "Files"
 # A small media file (under 1 MiB) can be hidden by "Hide small files" (foundFilter.ts SMALL_MEDIA_BYTES): show them when the tray says so.
 - runFlow:
     when:

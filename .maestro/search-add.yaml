@@ -6,7 +6,7 @@ name: search-add
 - runFlow: subflows/clear-leftovers.yaml
 - tapOn: "검색|Search"
 - tapOn:
-    text: "토렌트 검색|Search torrents"
+    id: "search-query"
 - inputText: "Sintel"
 - pressKey: Enter
 - extendedWaitUntil:

@@ -7,10 +7,11 @@ name: browser-clear
 - runFlow: subflows/onboard-if-needed.yaml
 - openLink: "maglev://browser?url=https%3A%2F%2Ftest-videos.co.uk%2Fbigbuckbunny%2Fmp4-h264"
 - extendedWaitUntil:
-    visible: "주소|Address" # app/browser.tsx:268
+    visible: "test-videos.co.uk" # app/browser.tsx:268
     timeout: 30000
 # maglev://browser?url= only PREFILLS the address bar since 0.19 (app/browser.tsx: an external link never loads by itself), so submit it.
-- tapOn: "주소|Address"
+- tapOn:
+    id: "browser-address"
 - pressKey: Enter
 - extendedWaitUntil:
     visible: "파일 . [1-9][0-9]*|Files . [1-9][0-9]*" # app/browser.tsx:344 "Files · N"
@@ -36,7 +37,8 @@ name: browser-clear
 # Close the tray and open the next page in the address bar. Address field is app/browser.tsx:268.
 # Assumption: Back closes the open Sheet (components/ui/Sheet.tsx) before the browser's own back handler runs. Verify on device.
 - pressKey: Back
-- tapOn: "주소|Address"
+- tapOn:
+    id: "browser-address"
 - eraseText: 200
 - inputText: "https://test-videos.co.uk/jellyfish/mp4-h264"
 - pressKey: Enter

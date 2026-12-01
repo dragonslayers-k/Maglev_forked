@@ -859,6 +859,7 @@ export default function SearchScreen() {
           autoCorrect={false}
           returnKeyType="search"
           accessibilityLabel="Search torrents"
+          testID="search-query"
           ref={inputRef}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

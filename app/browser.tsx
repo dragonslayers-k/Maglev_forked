@@ -894,6 +894,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
             style={styles.input}
             numberOfLines={1}
             accessibilityLabel="주소"
+            testID="browser-address"
           />
         </View>
         </AddressSwipe>
