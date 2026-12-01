@@ -815,3 +815,10 @@ This is the authoritative failure-prevention record. Do not repeat a fix or laun
 - [ ] Maestro flows actually execute and pass; upload JUnit/debug evidence.
 - [ ] ARM64 APK artifact is present, signature/version/ABI verified, and SHA-256 recorded.
 - [ ] No unverified commit is merged into main/dev or published as a release; preserve protected #702 baseline.
+
+
+### CI concurrency defect discovered and corrected (2026-12-01)
+
+- The workflow comment claimed active CI/APK builds would not be cancelled, but the actual setting was `cancel-in-progress: true`. This contradicted the comment and caused active #963 to be cancelled when the tracker-only #964 run arrived. This was a separate process defect, not an app/test failure.
+- Commit `1a4f0aec651e9e93300f3e12fac2ea1a12816811` changes the CI concurrency group to v7 and sets `cancel-in-progress: false`. Active emulator/build validation now completes instead of being cancelled by a newer commit; GitHub may still replace an older pending run.
+- Future diagnosis must distinguish `cancelled` runs caused by superseding commits from genuine failed checks. Do not launch redundant commits while a useful run is active.
