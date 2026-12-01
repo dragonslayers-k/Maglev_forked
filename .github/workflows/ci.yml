@@ -414,9 +414,12 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          profile: pixel_6
-          ram-size: 4096M
-          cores: 4
+          profile: pixel_2
+          ram-size: 2048M
+          cores: 2
+          # Hosted runners use TCG (software CPU emulation); reduce AVD load and
+          # allow a longer first boot instead of timing out before Maestro starts.
+          emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             set -euo pipefail
