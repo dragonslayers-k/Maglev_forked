@@ -11,9 +11,9 @@ name: transfers-remove
       LINK: "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.tracker.cl%3A1337%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fexplodie.org%3A6969%2Fannounce"
 - longPressOn:
     id: "transfer-card"
-- tapOn: "Delete selected"
+- tapOn: "선택 항목 삭제|Delete selected"
 # from components/transfers/BulkBar.tsx:23
-- tapOn: "Remove (keep files)"
+- tapOn: "목록에서 삭제 \\(파일 유지\\)|Remove (keep files)"
 # from components/transfers/DeleteSheet.tsx:46
 - extendedWaitUntil:
     notVisible:

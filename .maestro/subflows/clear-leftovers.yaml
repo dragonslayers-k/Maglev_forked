@@ -10,7 +10,7 @@ appId: com.maglev.plus
     commands:
       - longPressOn:
           id: "transfer-card"
-      - tapOn: "Delete selected"
-      - tapOn: "Remove and delete files"
-      - tapOn: "Delete files|Delete [0-9.]+ (B|KB|MB|GB|TB)"
+      - tapOn: "선택 항목 삭제|Delete selected"
+      - tapOn: "항목 및 파일 삭제|Remove and delete files"
+      - tapOn: "파일 삭제|[0-9.]+ (B|KB|MB|GB|TB) 삭제|Delete files|Delete [0-9.]+ (B|KB|MB|GB|TB)"
       - waitForAnimationToEnd

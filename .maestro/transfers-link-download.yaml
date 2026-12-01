@@ -11,20 +11,20 @@ name: transfers-link-download
 - runFlow: subflows/onboard-if-needed.yaml
 - runFlow: subflows/clear-leftovers.yaml
 - tapOn:
-    text: "Add a link or torrent"
+    text: "링크 또는 토렌트 추가|Add a link or torrent"
     # from components/FloatingActionButton.tsx:14
-- tapOn: "Type a link"
+- tapOn: "링크 입력|Type a link"
 # from components/add/AddMenuSheet.tsx:46
-- tapOn: "Link, magnet or .torrent|링크, 마그넷 또는 .torrent"
+- tapOn: "링크, 마그넷 또는 .torrent|Link, magnet or .torrent"
 # from app/add-torrent.tsx:604
 - inputText: "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4"
-- tapOn: "Get info|정보 가져오기"
+- tapOn: "정보 가져오기|Get info"
 # from app/add-torrent.tsx:618
 - extendedWaitUntil:
-    visible: "Start"
+    visible: "시작|Start"
     timeout: 60000
 # from app/add-download.tsx:316 (ready phase, after the probe)
-- tapOn: "Start"
+- tapOn: "시작|Start"
 # Link downloads render as DownloadCard, which has no "transfer-card" testID (only torrents' TransferCard does): match by name.
 # The 4.2 MB file can finish within a second on CI ("Done in 1 s"), so progress above 0 is not asserted:
 # the card must exist with the file name and be downloading OR done. Card label: "<name>, <status>, ..." (DownloadCard.tsx:67).
@@ -46,9 +46,9 @@ name: transfers-link-download
           timeout: 60000
 # remove-all-with-files.yaml waits for id "transfer-card", which this card does not have, so the steps are spelled out.
 - longPressOn: "sintel_trailer-480p\\.mp4, .*"
-- tapOn: "Delete selected"
-- tapOn: "Remove and delete files"
-- tapOn: "Delete files|Delete [0-9.]+ (B|KB|MB|GB|TB)"
+- tapOn: "선택 항목 삭제|Delete selected"
+- tapOn: "항목 및 파일 삭제|Remove and delete files"
+- tapOn: "파일 삭제|[0-9.]+ (B|KB|MB|GB|TB) 삭제|Delete files|Delete [0-9.]+ (B|KB|MB|GB|TB)"
 - extendedWaitUntil:
     notVisible: "sintel_trailer-480p\\.mp4, .*"
     timeout: 30000
