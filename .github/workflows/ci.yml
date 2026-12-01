@@ -16,9 +16,9 @@ permissions:
   contents: read
 
 concurrency:
-  # v10: bypass the stale v9 emulator run which is still executing with the obsolete 600s suite limit.
-  # Preserve both runs; latest full-audit commit must start without waiting behind that obsolete E2E.
-  group: ci-${{ github.ref }}-v10
+  # v11: bypass stale v10 emulator/build runs tied to earlier selector commits; keep old runs intact.
+  # The latest audited selector set must start independently instead of queueing behind obsolete full E2E.
+  group: ci-${{ github.ref }}-v11
   cancel-in-progress: false
 
 jobs:
