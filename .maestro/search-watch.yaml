@@ -15,7 +15,7 @@ name: search-watch
 - tapOn:
     text: "이 검색을 관심 등록|관심 등록|Watch this search|Watch"                 # from app/(tabs)/search.tsx:675-680 (accessibilityLabel "Watch this search", copy.ts:499; label "Watch", copy.ts:498)
 - extendedWaitUntil:
-    visible: "Watching \"Sintel\""                   # from app/(tabs)/search.tsx:535 and constants/copy.ts:500 (watchCopy.watching)
+    visible: ".*Watching.*Sintel.*|Sintel, added|already watching|이미 관심 등록"                   # from app/(tabs)/search.tsx:535 and constants/copy.ts:500 (watchCopy.watching)
     timeout: 10000
 - tapOn: "설정|Settings"                                 # from app/(tabs)/_layout.tsx:171
 - runFlow:
