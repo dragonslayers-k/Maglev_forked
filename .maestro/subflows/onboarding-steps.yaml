@@ -1,7 +1,7 @@
 # Button labels are localized by constants/korean.ts even when emulator locale is en-US.
 appId: com.maglev.plus
 ---
-- tapOn: "Get started"
+- tapOn: "시작하기|Get started"
 - extendedWaitUntil:
     visible: "다운로드 완료 알림"
     timeout: 20000

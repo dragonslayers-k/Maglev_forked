@@ -771,6 +771,31 @@ const KO_UI: Record<string, string> = {
 
 
   // Korean coverage for UI selectors audited from the CI emulator hierarchy.
+  'Watching': '관심 목록에 추가했습니다',
+  'You already follow this feed.': '이미 구독 중인 피드입니다.',
+  'Delete rule': '규칙 삭제',
+  'No paused transfers': '일시 정지된 전송 항목이 없습니다',
+  'Get started': '시작하기',
+  'Sort:': '정렬:',
+  'Progress': '진행률',
+  'Date added': '추가한 날짜',
+  'Close': '닫기',
+  'Detail section': '상세 섹션',
+  'Done': '완료',
+  'Save': '저장',
+  'Cancel': '취소',
+  'Delete': '삭제',
+  'Feeds': '피드',
+  'Search': '검색',
+  'Transfers': '전송',
+  'Adds an Assistant tab': '도우미 탭 추가',
+  'Maglev checks for new copies': 'Maglev+가 새 항목을 확인',
+  'Movies': '영화',
+  'TV': 'TV',
+  'Anime': '애니메이션',
+  'Music': '음악',
+  'Progress': '진행률',
+  'Date added': '추가한 날짜',
   'Address': '주소',
   'Saved to': '저장 위치',
   'Paste the address of an RSS or Atom feed.': 'RSS 또는 Atom 피드 주소를 입력하세요.',
@@ -821,6 +846,20 @@ export function koUiText(value: string | null | undefined): string {
   const pastMonth = /^in (January|February|March|April|May|June|July|August|September|October|November|December)(?: (\\d{4}))?$/.exec(value);
   if (pastMonth) return (pastMonth[2] ? pastMonth[2] + '년 ' : '') + ({ January: '1월', February: '2월', March: '3월', April: '4월', May: '5월', June: '6월', July: '7월', August: '8월', September: '9월', October: '10월', November: '11월', December: '12월' } as Record<string, string>)[pastMonth[1]];
   return value
+    .replace(/^Watching ["“](.+)["”]$/, '$1 관심 목록에 추가했습니다')
+    .replace(/^Remove (.+)\\?$/, '$1 피드를 삭제할까요?')
+    .replace(/^([0-9]+) feeds? · ([0-9]+) new$/, '피드 $1개 · 새 항목 $2개')
+    .replace(/^Pause (.+)$/, '일시 정지 $1')
+    .replace(/^Resume (.+)$/, '재개 $1')
+    .replace(/^Add (.+)$/, '추가 $1')
+    .replace(/^Remove (.+) from the list$/, '$1 목록에서 삭제')
+    .replace(/^Files · (\\d+)$/, '파일 · $1')
+    .replace(/^Files, (\\d+) found$/, '파일, $1개 찾음')
+    .replace(/^Sort: (Most shared|Newest|Largest|Name)$/, (_m, p) => ({ 'Most shared': '가장 많이 공유', Newest: '최신순', Largest: '용량 큰 순', Name: '이름' } as Record<string, string>)[p])
+    .replace(/^Showing (\\d+) of (\\d+) results$/, '$2개 중 $1개 결과 표시')
+    .replace(/^([0-9]+) results?$/, '$1개 결과')
+    .replace(/^Remove (.+)\\?$/, '$1 항목을 삭제할까요?')
+    .replace(/^Delete (.+) and files\\?$/, '$1 및 파일을 삭제할까요?')
     .replace(/^Pause (.+)$/, '일시 정지 $1')
     .replace(/^Resume (.+)$/, '재개 $1')
     .replace(/^Add (.+)$/, '추가 $1')
