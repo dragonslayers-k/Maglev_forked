@@ -1,7 +1,7 @@
 # Find files on a public test page, remove one, clear the rest, then check that the list resets on the next page.
 # Test pages (Big Buck Bunny and Jellyfish, CC BY 3.0, direct MP4 links, checked with curl).
 # Nothing is downloaded here, so there is no transfer to clean up.
-appId: com.maglev
+appId: com.maglev.plus
 name: browser-clear
 ---
 - runFlow: subflows/onboard-if-needed.yaml
