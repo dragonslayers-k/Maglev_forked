@@ -84,7 +84,10 @@ assert(kotlinTests >= 0 && uploadApkset > kotlinTests, 'APK set must upload only
 assert(ci.includes("abis: 'arm64-v8a,x86_64'"), 'native Rust must build the emulator ABI');
 assert(ci.includes("MAGLEV_ABIS: 'arm64-v8a,x86_64'"), 'Android APK build must include emulator ABI');
 assert(apkJob.includes('arch: x86_64'), 'blocking emulator must use x86_64');
-assert(apkJob.includes('maestro test .maestro/'), 'blocking emulator must run core Maestro flows');
+const e2eScriptPath = '.github/scripts/emulator-e2e.sh';
+const e2eScript = fs.readFileSync(path.join(__dirname, '..', e2eScriptPath), 'utf8');
+assert(apkJob.includes(`bash ${e2eScriptPath}`), 'blocking emulator must invoke the bounded E2E script with bash');
+assert(e2eScript.includes('maestro test .maestro/'), 'blocking emulator must run core Maestro flows from the script');
 assert(apkJob.includes('app-arm64-v8a-release.apk'), 'only ARM64 user APK is published');
 
 console.log('test-abi-splits: all assertions passed');
