@@ -13,7 +13,7 @@ name: browser-blocking
 - tapOn:
     id: "browser-address"
 - pressKey: Enter
-# "More" opens the "This page" sheet (app/browser.tsx:283, :368). The per-site row needs a loaded page host (:383).
+# The localized "더보기" button opens the "This page" sheet (app/browser.tsx:930). The per-site row needs a loaded page host (:1117).
 - extendedWaitUntil:
     visible: ".*test-videos\\.co\\.uk.*" # the bar shows the host once idle, or the full address while it has focus
     timeout: 60000
@@ -21,7 +21,7 @@ name: browser-blocking
 - extendedWaitUntil:
     visible: "이 사이트 광고 허용|Allow ads on this site" # app/browser.tsx:386, shown when this site is not allowed (default)
     timeout: 30000
-# Allow ads here, then the row flips (toggleAds, app/browser.tsx:207; notice copy.ts:107).
+# Allow ads here, then the row flips (toggleAds, app/browser.tsx:767; notice copy.ts:122).
 - tapOn: "이 사이트 광고 허용|Allow ads on this site"
 - extendedWaitUntil:
     visible: ".*사이트의 광고를 허용했습니다\\.|Ads allowed on .*" # constants/copy.ts:107

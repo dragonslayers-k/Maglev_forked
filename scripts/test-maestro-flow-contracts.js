@@ -43,7 +43,7 @@ for (const file of yamlFiles) {
   }
 }
 
-const runner = fs.readFileSync(path.join(root, '.github/scripts/emulator-e2e.sh'), 'utf8');
+const flowContracts = [\n  ['.maestro/transfers-detail.yaml', 'Go back|뒤로', 'torrent detail must use the explicit in-app back control'],\n  ['.maestro/browser-detect.yaml', '다운로드 시작|Start', 'browser file sheet must use its actual Start label'],\n  ['.maestro/browser-detect.yaml', '선택 항목 삭제|Delete selected', 'browser download cleanup must use the localized bulk action'],\n  ['.maestro/browser-clear.yaml', '목록에서 제거', 'found-file removal must match the copy contract'],\n  ['.maestro/browser-blocking.yaml', '더보기|More', 'browser menu selector must include its Korean accessibility label'],\n];\nfor (const [file, selector, message] of flowContracts) {\n  const source = fs.readFileSync(path.join(root, file), 'utf8');\n  if (!source.includes(selector)) errors.push(`${file}: ${message}`);\n}\n\nconst runner = fs.readFileSync(path.join(root, '.github/scripts/emulator-e2e.sh'), 'utf8');
 const timeout = /timeout\s+(\d+)s\s+maestro test \.maestro\//.exec(runner);
 if (!timeout || Number(timeout[1]) < 1800) {
   errors.push('.github/scripts/emulator-e2e.sh: full Maestro suite timeout must be at least 1800 seconds');

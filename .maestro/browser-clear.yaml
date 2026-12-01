@@ -20,7 +20,7 @@ name: browser-clear
 - extendedWaitUntil:
     visible: ".*Big_Buck_Bunny_360_10s_1MB\\.mp4, .*" # FoundTray.tsx row label "<name>, <meta>"
     timeout: 30000
-# A small media file (under 1 MiB) can be hidden by "Hide small files" (foundFilter.ts SMALL_MEDIA_BYTES): show them when the tray says so.
+# A small media file (under 1 MiB) can be hidden; the localized button is "숨긴 작은 파일 N개 보기".
 - runFlow:
     when:
       visible: "숨긴 작은 파일 [0-9]+개 보기|Show [0-9]+ hidden small files"

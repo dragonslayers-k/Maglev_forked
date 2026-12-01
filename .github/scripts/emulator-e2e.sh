@@ -47,7 +47,7 @@ trap 'status=$?; "$ADB" devices -l > maestro-debug/adb-devices-on-exit.txt 2>&1 
 
 adb_cmd "hide-error-dialogs" 60 shell settings put global hide_error_dialogs 1
 
-# UI selectors are English; make emulator locale deterministic before app launch.
+# Set a deterministic Android system locale. App copy remains Korean; tests use actual accessible labels.
 echo "E2E step: set and verify Android locale en-US"
 timeout 30s "$ADB" -s "$ANDROID_SERIAL" shell settings put system system_locales en-US
 LOCALE="$(timeout 20s "$ADB" -s "$ANDROID_SERIAL" shell settings get system system_locales | tr -d '\r')"

@@ -40,12 +40,12 @@ name: browser-detect
 - extendedWaitUntil:
     visible: "다운로드 목록에 추가했습니다.|Added to Transfers." # constants/copy.ts:106 notices.browser.addedToTransfers
     timeout: 30000
-# Leave the browser stack screen (it covers the tabs). "Go back" is app/browser.tsx:220.
+# Leave the browser route via its explicit back control; it first follows WebView history, then leaves the route.
 - repeat:
     while:
       notVisible: "Transfers|전송" # the tab label, constants/copy.ts:349 tabsCopy.names.index
     commands:
-      - pressKey: Back
+      - tapOn: "뒤로|Go back" # app/browser.tsx:824-829
 - tapOn: "Transfers|전송"
 # A browser download is a link download, so it renders as DownloadCard, which has no "transfer-card"
 # testID (only torrents' TransferCard does): match by name, as transfers-link-download.yaml does.
