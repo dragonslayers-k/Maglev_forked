@@ -2,7 +2,7 @@
 # Flows run in one emulator session, and a leftover Sintel makes the next magnet say "Already in Maglev" (no Download button).
 appId: com.maglev.plus
 ---
-- tapOn: "Transfers"
+- tapOn: "Transfers|전송"
 - repeat:
     while:
       visible:
