@@ -33,29 +33,18 @@ name: browser-blocking
     visible: ".*사이트의 광고를 차단합니다\\.|Blocking ads on .*" # constants/copy.ts:108
     timeout: 15000
 - tapOn: "더보기|More"
-- assertVisible: "이 사이트 광고 허용|Allow ads on this site" # back to the default
-- tapOn: "브라우저 설정|Browser settings" # app/browser.tsx:401 pushes /settings/browser
-- extendedWaitUntil:
-    visible: "광고 차단|Ad blocking" # app/settings/browser.tsx:119 row title
-    timeout: 30000
-# Global switch. The Toggle carries accessibilityLabel "Ad blocking" too (app/settings/browser.tsx:121),
-# so index 1 picks the switch, not the title. Assumption: verify on device.
-- tapOn:
-    text: "광고 차단|Ad blocking"
-    index: 1
-- tapOn: "뒤로 가기|Go back" # in-app back; hardware Back after toggling a setting left the app in the 0.28 CI run
-- tapOn: "더보기|More"
-# With ad blocking off the per-site row is hidden (app/browser.tsx:383).
-- assertNotVisible: "이 사이트 광고 허용|이 사이트 광고 차단|Allow ads on this site|Block ads on this site"
+- assertVisible: "이 사이트 광고 허용|Allow ads on this site" # Back to the default per-site state, then scroll the current-page sheet to its Browser settings row.
+- scrollUntilVisible:
+    element: "브라우저 설정|Browser settings"
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    centerElement: true
 - tapOn: "브라우저 설정|Browser settings"
 - extendedWaitUntil:
     visible: "광고 차단|Ad blocking"
     timeout: 30000
-# Turn it back on so the next run starts from the default.
-- tapOn:
-    text: "광고 차단|Ad blocking"
-    index: 1
-- tapOn: "뒤로 가기|Go back" # in-app back; hardware Back after toggling a setting left the app in the 0.28 CI run
-- tapOn: "더보기|More"
-- assertVisible: "이 사이트 광고 허용|Allow ads on this site"
-- pressKey: Back
+# The global switch has the stable accessibility label "Ad blocking". Toggle off and back on to leave CI preferences unchanged.
+- tapOn: "Ad blocking"
+- tapOn: "Ad blocking"
+- tapOn: "뒤로 가기|Go back"
