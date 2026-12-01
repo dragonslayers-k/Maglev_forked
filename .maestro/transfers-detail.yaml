@@ -37,8 +37,8 @@ name: transfers-detail
 # Priority sheet title for one file: app/torrent/[id].tsx:974
 - tapOn: "닫기|Close"
 # Sheet close: components/ui/Sheet.tsx:164
-- pressKey: Back
-# The detail header back icon is not exposed as visible text in Android hierarchy.
+- tapOn: "Go back|뒤로"
+# Use the app's explicit detail navigation control; Android Back may only dismiss the file sheet.
 - extendedWaitUntil:
     visible:
       id: "transfer-card"
