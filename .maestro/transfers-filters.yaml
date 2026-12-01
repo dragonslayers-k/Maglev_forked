@@ -32,7 +32,7 @@ name: transfers-filters
 - tapOn: "이름으로 필터|Filter by name"
 # TextInput placeholder: app/(tabs)/index.tsx:570
 - inputText: "zzz-no-such-title"
-- assertVisible: "No matching transfers"
+- assertVisible: "일치하는 전송 항목이 없습니다|No matching transfers"
 # empty.transfers.noMatch.title (constants/copy.ts)
 - tapOn: "필터 입력 지우기|Clear filter text"
 # IconButton: app/(tabs)/index.tsx:578

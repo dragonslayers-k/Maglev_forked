@@ -10,10 +10,10 @@ name: search-add
 - inputText: "Sintel"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Add .*"
+    visible: "추가 .*|Add .*"
     timeout: 90000
 - tapOn:
-    text: "Add .*"
+    text: "추가 .*|Add .*"
     index: 0
 - extendedWaitUntil:
     visible: "다운로드 목록에 추가했습니다.|Added to Transfers"

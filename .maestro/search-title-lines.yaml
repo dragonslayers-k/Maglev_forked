@@ -11,7 +11,7 @@ name: search-title-lines
 - inputText: "debian"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 90000
 # NEW: depends on result-name-lines change. Start from the default (2 lines) so the first screenshot is the default.
 - tapOn: "Settings|설정"                                 # from app/(tabs)/_layout.tsx:171 (tab title "Settings|설정")
@@ -32,7 +32,7 @@ name: search-title-lines
 - tapOn: "Go back"
 - tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 30000
 - takeScreenshot: search-title-lines-default         # default (2 lines)
 # Change to 1 line.
@@ -51,7 +51,7 @@ name: search-title-lines
 - tapOn: "Go back"
 - tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 30000
 - takeScreenshot: search-title-lines-1-line
 # Change to Full name.
@@ -70,7 +70,7 @@ name: search-title-lines
 - tapOn: "Go back"
 - tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 30000
 - takeScreenshot: search-title-lines-full-name
 # Restore the default (2 lines).
