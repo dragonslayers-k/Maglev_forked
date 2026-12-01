@@ -396,22 +396,25 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
-      # Start the host ADB server BEFORE the emulator process. On ubuntu-26.04
-      # the emulator otherwise reports "Unable to connect to adb daemon on port 5037"
-      # during launch and remains permanently offline even after adb start-server later.
-      - name: Start host ADB server before emulator launch
+      # Start ADB and explicitly make the hosted runner's KVM device usable.
+      # Do not silently fall back to TCG: #992 spent 408s booting with -accel off,
+      # then the app saturated CPU and Maestro timed out in onboarding.
+      - name: Enable and verify KVM before emulator launch
         run: |
           "$ANDROID_HOME/platform-tools/adb" start-server
           "$ANDROID_HOME/platform-tools/adb" devices -l
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::/dev/kvm is absent; refusing slow TCG emulator run."
+            exit 1
+          fi
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          test -r /dev/kvm && test -w /dev/kvm
 
       - name: Install x86_64 APK and run blocking emulator E2E
         uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 30
-        # GitHub hosted runners launch the emulator without KVM; explicitly allow
-        # Android Emulator's TCG software CPU fallback when accel is disabled.
         env:
-          ANDROID_I_WANT_MY_TCG: yes
-          # TCG software emulation is much slower than KVM; Maestro instrumentation can need several minutes.
           MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
           MAESTRO_CLI_NO_ANALYTICS: '1'
         with:
@@ -419,10 +422,11 @@ jobs:
           arch: x86_64
           target: google_atd
           profile: pixel_2
-          ram-size: 3072M
+          ram-size: 4096M
           cores: 4
+          disable-linux-hw-accel: false
           # Android Test Device image is leaner for CI than the full Google APIs image.
-          emulator-boot-timeout: 480
+          emulator-boot-timeout: 240
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash .github/scripts/emulator-e2e.sh
 
