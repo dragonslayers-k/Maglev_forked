@@ -3,7 +3,7 @@
 # copy in QuickShareText.kt): title, "<size> · <n> files · Magnet link", "Saves to <folder>", buttons "Download" and "Open in Maglev".
 # "Download" is shown at once; the size line says "Getting details…" until the metadata arrives, and tapping early is fine.
 # After the add the card closes ("Added to Maglev") and Maglev's own window is NOT opened, so launchApp (stopApp: false) brings it forward.
-appId: com.maglev
+appId: com.maglev.plus
 ---
 - openLink: ${LINK}
 - extendedWaitUntil:
