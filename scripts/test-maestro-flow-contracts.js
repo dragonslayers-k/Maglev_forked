@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import fs from 'node:fs';
-import path from 'node:path';
+const fs = require('node:fs');
+const path = require('node:path');
 
 const root = process.cwd();
 const config = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
