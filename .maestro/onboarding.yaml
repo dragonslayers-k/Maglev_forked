@@ -1,4 +1,4 @@
-# First launch: onboarding to an empty Transfers screen.
+# First launch: verify the welcome copy from constants/copy.ts, then complete onboarding.
 appId: com.maglev.plus
 name: onboarding
 ---
