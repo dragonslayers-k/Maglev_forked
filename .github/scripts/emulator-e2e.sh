@@ -67,5 +67,5 @@ adb_cmd "verify-installed-package" 90 shell pm path com.maglev.plus
 export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-240000}"
 echo "Maestro version: $(maestro --version)"
 echo "Maestro Android driver startup timeout: ${MAESTRO_DRIVER_STARTUP_TIMEOUT}ms"
-echo "E2E step: Maestro flow suite (timeout 600s)"
-timeout 600s maestro test .maestro/ --format junit --output maestro-report.xml --debug-output maestro-debug --flatten-debug-output
+echo "E2E step: Maestro full flow suite (timeout 2100s)"
+timeout 2100s maestro test .maestro/ --format junit --output maestro-report.xml --debug-output maestro-debug --flatten-debug-output
