@@ -29,21 +29,11 @@ name: browser-blocking
     timeout: 15000
 - tapOn: "더보기|More"
 - assertVisible: "이 사이트 광고 허용|Allow ads on this site"
-# Browser settings is a lower row in the current-page sheet; scroll it into view before tapping.
-- scrollUntilVisible:
-    element:
-      id: "browser-settings-entry"
-    direction: DOWN
-    timeout: 15000
-    visibilityPercentage: 100
-    centerElement: true
-- tapOn:
-    id: "browser-settings-entry"
-- assertVisible:
-    id: "browser-ad-block-toggle"
+# Open the dedicated Browser settings from the Settings tab; current-page sheet items are not reliably exposed by accessibility.
+- tapOn: "설정|Settings"
+- tapOn: "브라우저, 광고 차단 켜짐|Browser, Ad blocking on"
+- assertVisible: "광고 차단|Ad blocking"
 # Toggle off and back on to leave the global preference unchanged for later tests.
-- tapOn:
-    id: "browser-ad-block-toggle"
-- tapOn:
-    id: "browser-ad-block-toggle"
+- tapOn: "광고 차단|Ad blocking"
+- tapOn: "광고 차단|Ad blocking"
 - tapOn: "뒤로 가기|Go back"
