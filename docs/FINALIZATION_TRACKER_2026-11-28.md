@@ -844,3 +844,12 @@ This is the authoritative failure-prevention record. Do not repeat a fix or laun
 - Commit `9cf4f038e6bfaad03ee3e331bdc804132a977b2d` explicitly skips only the full memory ChannelBind HTTP+DNS+TLS integration test because pinned gVisor teardown deadlocks after the protocol flow. The equivalent real-UDP full integration test passes, and focused memory-bind tests remain enabled. This is a test-scope containment, not a runtime fix; re-enable the full test only after the pinned gVisor teardown issue is fixed/upgraded and independently verified.
 - Do not mark E2E complete until the exact APK installs under `com.maglev.plus`, Maestro flows run and pass, and ARM64 APK signing/version/ABI checks and artifact hash are recorded.
 - #965 proves APK transfer and PackageManager installation work; #966 proves ARM64 native build can pass while x86 tool installation can independently fail. Keep these facts distinct in future reports.
+
+
+### CI incident #983 — Maestro Android driver startup timeout (2026-12-01)
+
+- Run #983 (46569719474, candidate commit c5c85985ac8c5ae7ae7d9770d35139bd04dcda5f) failed only in the blocking APK/E2E job. JS, contract, Rust, ARM64 and x86_64 native builds passed; APK build, signing verification and versionCode checks passed. Emulator booted, x86_64 APK was pushed, PackageManager install succeeded, and pm path com.maglev.plus confirmed the installed package.
+- Failure: Maestro 2.13.0 could not reach its Android driver gRPC port before the default startup deadline. Uploaded logcat shows dev.mobile.maestro instrumentation did start and reached “Started listening to accessibility events”; on the TCG emulator the driver was still initializing and its port remained refused at timeout. This is distinct from package identity, APK install, or compile failures.
+- Correction in one atomic commit: set MAESTRO_DRIVER_STARTUP_TIMEOUT=240000 (4 minutes) in the emulator job, consistent with Maestro CI guidance for slow runners; export and log the effective timeout and Maestro version in the E2E script. Keep the existing bounded 600s suite timeout and upload logcat/Maestro debug evidence on failure.
+- This is a targeted timeout adjustment, not yet verified. The next run must demonstrate the driver port becomes reachable and the flows actually execute; if it still times out, inspect instrumentation/port logs and do not repeatedly increase the timeout without a new root-cause finding.
+- #983 did not upload a user-facing ARM64 APK. Release gates remain open; no merge/release.

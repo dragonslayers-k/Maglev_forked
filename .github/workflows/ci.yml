@@ -411,6 +411,9 @@ jobs:
         # Android Emulator's TCG software CPU fallback when accel is disabled.
         env:
           ANDROID_I_WANT_MY_TCG: yes
+          # TCG software emulation is much slower than KVM; Maestro instrumentation can need several minutes.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 240000
+          MAESTRO_CLI_NO_ANALYTICS: '1'
         with:
           api-level: 34
           arch: x86_64
