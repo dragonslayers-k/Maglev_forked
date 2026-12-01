@@ -1188,6 +1188,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         <ListRow
           icon="settings"
           title="브라우저 설정"
+          testID="browser-settings-entry"
           onPress={() => {
             setMenuOpen(false);
             router.push('/settings/browser');
