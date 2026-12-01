@@ -15,19 +15,14 @@ name: transfers-filters
 - extendedWaitUntil:
     visible: "완료 · 시딩"
     timeout: 120000
-- tapOn:
-    id: "transfer-filter-done" # Stable chip ID; never match status text inside a transfer card.
-# Filter pill with count: components/ui/Chip.tsx:29
-- assertVisible:
-    id: "transfer-card"
+- tapOn: "배포 중, [0-9]+|Seeding, [0-9]+" # Current UI calls completed seeding transfers "Seeding"; no Done filter chip exists.
+- assertVisible: "Sintel, Done .*|Sintel, Seeding .*"
 # Paused always exists and is empty here: empty copy "No paused transfers" (constants/copy.ts empty.transfers.noneInFilter)
 - tapOn: "일시 정지, [0-9]+|Paused, [0-9]+"
 - assertVisible: "일시 정지된 전송 항목이 없습니다|No paused transfers"
-- assertNotVisible:
-    id: "transfer-card"
+- assertNotVisible: "Sintel, Done .*|Sintel, Seeding .*"
 - tapOn: "전체, [0-9]+|All, [0-9]+"
-- assertVisible:
-    id: "transfer-card"
+- assertVisible: "Sintel, Done .*|Sintel, Seeding .*"
 # Name filter: IconButton "Filter transfers by name" (app/(tabs)/index.tsx:555)
 - tapOn: "전송 이름으로 필터|Filter transfers by name"
 - tapOn: "이름으로 필터|Filter by name"
