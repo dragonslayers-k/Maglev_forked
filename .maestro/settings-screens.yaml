@@ -39,9 +39,16 @@ name: settings-screens
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "도우미|Assistant"
-- assertVisible: "도우미 탭 추가.*|Adds an Assistant tab.*"
-- takeScreenshot: settings-assistant
+      ROW: "자막|Subtitles"
+- assertVisible: "Get subtitles for new videos|새 동영상 자막"
+- takeScreenshot: settings-subtitles
+- tapOn: "뒤로 가기|Go back"
+- runFlow:
+    file: subflows/open-settings-row.yaml
+    env:
+      ROW: "YouTube 추출기|YouTube extractor"
+- assertVisible: "yt-dlp 버전|yt-dlp version"
+- takeScreenshot: settings-ytdlp-runtime
 - tapOn: "뒤로 가기|Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
