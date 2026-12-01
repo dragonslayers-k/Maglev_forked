@@ -1,37 +1,32 @@
-# Watch a search, check it is listed under Settings, Watches, then delete it.
-# The result may already be watched; the UI exposes its added state as "Sintel, added".
+# Add the current query to Watches, then verify persisted state in Settings and remove it again.
 appId: com.maglev.plus
 name: search-watch
 ---
 - runFlow: subflows/onboard-if-needed.yaml
-- tapOn: "검색|Search"                                   # from app/(tabs)/_layout.tsx:169
+- tapOn: "검색|Search"
 - tapOn:
-    id: "search-query"                         # from app/(tabs)/search.tsx:743
+    id: "search-query"
 - inputText: "Sintel"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"
     timeout: 90000
-- tapOn:
-    text: "이 검색을 관심 등록|관심 등록|Watch this search|Watch"                 # from app/(tabs)/search.tsx:675-680 (accessibilityLabel "Watch this search", copy.ts:499; label "Watch", copy.ts:498)
-- extendedWaitUntil:
-    visible: ".*Watching.*Sintel.*|Sintel, added|already watching|이미 관심 등록"                   # from app/(tabs)/search.tsx:535 and constants/copy.ts:500 (watchCopy.watching)
-    timeout: 10000
-- tapOn: "설정|Settings"                                 # from app/(tabs)/_layout.tsx:171
+- tapOn: "이 검색을 관심 등록|관심 등록|Watch this search|Watch"
+# The watch action reports via a transient notice; assert the durable entry in Settings instead.
+- tapOn: "설정|Settings"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
       ROW: "관심 항목|Watches"
 - extendedWaitUntil:
-    visible: "Sintel"                               # from app/settings/watch.tsx:52 (row title = w.query)
+    visible: "Sintel"
     timeout: 15000
-- tapOn: "삭제|Delete"                                   # from app/settings/watch.tsx:79 and constants/copy.ts:509 (watchCopy.delete)
+- tapOn: "삭제|Delete"
 - extendedWaitUntil:
-    visible: "관심 항목을 삭제할까요\\?|Delete this watch\\?"                 # from constants/copy.ts:510 (watchCopy.deleteTitle)
+    visible: "관심 항목을 삭제할까요\\?|Delete this watch\\?"
     timeout: 10000
-# The native Alert (title "Delete this watch?") hides the card behind it, so its DELETE button (id android:id/button1) is the only match.
-- tapOn:
-    id: "android:id/button1"
+# Watch settings use the app's own Dialog with a Delete action, not an Android native alert.
+- tapOn: "삭제|Delete"
 - extendedWaitUntil:
-    notVisible: "Sintel"                            # from app/settings/watch.tsx:52: row gone after delete
+    notVisible: "Sintel"
     timeout: 10000
