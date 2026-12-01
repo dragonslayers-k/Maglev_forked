@@ -18,7 +18,7 @@ permissions:
 concurrency:
   # v4: never cancel a running full CI/APK build when another commit arrives.
   # GitHub may replace an older pending run in this group, but the active build completes.
-  group: ci-${{ github.ref }}-v4
+  group: ci-${{ github.ref }}-v5
   cancel-in-progress: false
 
 jobs:
@@ -186,7 +186,7 @@ jobs:
     needs: [rust-android, rust-test, js, contracts]
     if: ${{ !cancelled() && needs.rust-android.result == 'success' && needs.rust-test.result == 'success' && needs.js.result == 'success' && needs.contracts.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       GRADLE_OPTS: "-Xmx4g -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.caching=true"
