@@ -60,7 +60,7 @@ check('mobile data sheet exists', exists('components/search/MobileDataSheet.tsx'
 const feeds = read('app/(tabs)/feeds.tsx');
 check('feeds refreshes on focus (throttled)', /useFocusEffect/.test(feeds) && /REFRESH_MIN_MS/.test(feeds) && /2 \* 60/.test(feeds));
 check('feeds has no Alert.alert', !/Alert\.alert/.test(feeds) && !/\bAlert\b/.test(feeds));
-check('remove feed asks in a sheet', /Sheet/.test(feeds) && /Remove feed\?|Remove \$\{/.test(feeds));
+check('remove feed asks in a Korean sheet', /Sheet/.test(feeds) && /피드를 삭제할까요\?/.test(feeds) && /label="피드 삭제"/.test(feeds));
 check('leaving the tab no longer marks everything seen', !/Leaving the tab marks everything shown as seen/.test(feeds));
 check('Mark all seen exists', /Mark all seen/.test(feeds));
 check('opening an item marks it seen', /markSeen/.test(feeds));
