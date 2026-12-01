@@ -396,10 +396,11 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
-      # Start ADB and explicitly make the hosted runner's KVM device usable.
-      # Do not silently fall back to TCG: #992 spent 408s booting with -accel off,
-      # then the app saturated CPU and Maestro timed out in onboarding.
-      - name: Enable and verify KVM before emulator launch
+      # Start ADB and make the hosted runner's KVM device usable.
+      # The emulator package is provisioned by android-emulator-runner AFTER this
+      # step, so do not invoke the emulator binary here (it is not installed yet).
+      # #992 showed TCG -accel off takes 408s to boot and causes app/driver timeouts.
+      - name: Enable and verify KVM device before emulator launch
         run: |
           "$ANDROID_HOME/platform-tools/adb" start-server
           "$ANDROID_HOME/platform-tools/adb" devices -l
@@ -408,8 +409,8 @@ jobs:
             exit 1
           fi
           sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -accel-check
           test -r /dev/kvm && test -w /dev/kvm
+          echo "KVM device exists and is readable/writable; emulator runner must use hardware acceleration."
 
       - name: Install x86_64 APK and run blocking emulator E2E
         uses: reactivecircus/android-emulator-runner@v2
