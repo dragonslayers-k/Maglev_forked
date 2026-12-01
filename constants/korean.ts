@@ -769,6 +769,74 @@ const KO_UI: Record<string, string> = {
   "Same as last week so far": "지난주 같은 기간과 동일",
   "Same as the week before": "지난주와 동일",
 
+
+  // Korean coverage for UI selectors audited from the CI emulator hierarchy.
+  'Search torrents': '토렌트 검색',
+  'Address': '주소',
+  'Files': '파일',
+  'Peers': '피어',
+  'Trackers': '트래커',
+  'Pieces': '조각',
+  'Speed': '속도',
+  'Saved to': '저장 위치',
+  'New feed': '새 피드',
+  'Paste the address of an RSS or Atom feed.': 'RSS 또는 Atom 피드 주소를 입력하세요.',
+  'Add feed': '피드 추가',
+  'Remove feed': '피드 삭제',
+  'Feed address': '피드 주소',
+  'Checking': '확인 중',
+  'Delete selected': '선택 항목 삭제',
+  'Remove and delete files': '항목 및 파일 삭제',
+  'Remove (keep files)': '목록에서 삭제 (파일 유지)',
+  'Delete files': '파일 삭제',
+  'Clear the list of found files': '찾은 파일 목록 지우기',
+  'No files found yet': '아직 찾은 파일이 없습니다',
+  'More': '더보기',
+  'Allow ads on this site': '이 사이트 광고 허용',
+  'Block ads on this site': '이 사이트 광고 차단',
+  'Browser settings': '브라우저 설정',
+  'Ad blocking': '광고 차단',
+  'Type a link': '링크 입력',
+  'Add a link or torrent': '링크 또는 토렌트 추가',
+  'Link, magnet or .torrent': '링크, 마그넷 또는 .torrent',
+  'Get info': '정보 가져오기',
+  'Start': '시작',
+  'Network': '네트워크',
+  'Speed and sharing': '속도 및 공유',
+  'Appearance': '화면 모양',
+  'Wi-Fi only': 'Wi-Fi에서만',
+  'Download limit': '다운로드 제한',
+  'Font': '글꼴',
+  'Retro': '레트로',
+  'Clean': '깔끔한',
+  'Most shared': '가장 많이 공유',
+  'Newest': '최신순',
+  'Largest': '용량 큰 순',
+  'Name': '이름',
+  'Sort and filter': '정렬 및 필터',
+  'Sort by': '정렬 기준',
+  'All': '전체',
+  'Done': '완료',
+  'Delete': '삭제',
+  'Cancel': '취소',
+  'Go back': '뒤로 가기',
+  'Pause': '일시 정지',
+  'Resume': '재개',
+  'Remove feed': '피드 삭제',
+  'Add rule': '규칙 추가',
+  'New rule': '새 규칙',
+  'Edit rule': '규칙 수정',
+  'Rule name': '규칙 이름',
+  'Words the title must include': '제목에 포함할 단어',
+  'Save': '저장',
+  'Remove': '삭제',
+  'Search sources': '검색 사이트',
+  'Watches': '관심 항목',
+  'Delete this watch?': '관심 항목을 삭제할까요?',
+  'Delete this watch\\?': '관심 항목을 삭제할까요?',
+  'Files ·': '파일 ·',
+  'Files,': '파일,',
+
 };
 
 export function koUiText(value: string | null | undefined): string {
@@ -789,6 +857,17 @@ export function koUiText(value: string | null | undefined): string {
   const pastMonth = /^in (January|February|March|April|May|June|July|August|September|October|November|December)(?: (\\d{4}))?$/.exec(value);
   if (pastMonth) return (pastMonth[2] ? pastMonth[2] + '년 ' : '') + ({ January: '1월', February: '2월', March: '3월', April: '4월', May: '5월', June: '6월', July: '7월', August: '8월', September: '9월', October: '10월', November: '11월', December: '12월' } as Record<string, string>)[pastMonth[1]];
   return value
+    .replace(/^Pause (.+)$/, '일시 정지 $1')
+    .replace(/^Resume (.+)$/, '재개 $1')
+    .replace(/^Add (.+)$/, '추가 $1')
+    .replace(/^Remove (.+) from the list$/, '$1 목록에서 삭제')
+    .replace(/^Files · (\\d+)$/, '파일 · $1')
+    .replace(/^Files, (\\d+) found$/, '파일, $1개 찾음')
+    .replace(/^Sort: (Most shared|Newest|Largest|Name)$/, (_m, p) => ({ 'Most shared': '가장 많이 공유', Newest: '최신순', Largest: '용량 큰 순', Name: '이름' } as Record<string, string>)[p])
+    .replace(/^Showing (\\d+) of (\\d+) results$/, '$2개 중 $1개 결과 표시')
+    .replace(/^([0-9]+) results?$/, '$1개 결과')
+    .replace(/^Remove ([0-9]+ transfer)\\?$/, '$1 항목을 삭제할까요?')
+    .replace(/^Delete ([0-9]+ transfer) and files\\?$/, '$1 및 파일을 삭제할까요?')
     .replace(/\\bThis week\\b/g, '이번 주')
     .replace(/\bLast week\b/g, '지난주')
     .replace(/\bthis week so far\b/g, '이번 주 현재까지')
