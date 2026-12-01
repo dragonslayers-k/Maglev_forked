@@ -72,10 +72,8 @@ jobs:
           ndk-version: r27c
           add-to-path: true
 
-      - name: Install cargo-ndk
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-ndk
+      - name: Install cargo-ndk from crates.io (avoid GitHub release asset 618 failures)
+        run: cargo install cargo-ndk --version 4.1.2 --locked
 
       - name: Build release .so
         working-directory: native/maglev-core
