@@ -26,7 +26,8 @@ name: search-filters
     visible: ".*개 결과|.*results?"         # from app/(tabs)/search.tsx:673
     timeout: 90000
 # Sort: the sort button displays its current label (search.tsx:802-808), opens the "Sort and filter" sheet (search.tsx:815)
-- tapOn: "가장 많이 공유|Most shared"                                 # from app/(tabs)/search.tsx:689 (accessibilityLabel "Sort: ...")
+- tapOn:
+    id: "search-sort"
 - extendedWaitUntil:
     visible: "정렬 및 필터|Sort and filter"                      # from app/(tabs)/search.tsx:815 (Sheet title)
     timeout: 10000
@@ -37,7 +38,8 @@ name: search-filters
     timeout: 10000
 - assertVisible: "추가 .*|Add .*"                           # from components/search/ResultRow.tsx:109: results stay visible after the sort
 - assertVisible: ".*개 결과|.*results?"     # from app/(tabs)/search.tsx:673: count still shown
-- tapOn: "가장 많이 공유|Most shared"                                 # from app/(tabs)/search.tsx:689
+- tapOn:
+    id: "search-sort"
 - extendedWaitUntil:
     visible: "정렬 및 필터|Sort and filter"                      # from app/(tabs)/search.tsx:815
     timeout: 10000
@@ -49,7 +51,8 @@ name: search-filters
 - assertVisible: "추가 .*|Add .*"                           # from components/search/ResultRow.tsx:109
 - assertVisible: ".*개 결과|.*results?"     # from app/(tabs)/search.tsx:673
 # Restore the default sort ("Most shared", search.tsx:66) so the next run starts clean.
-- tapOn: "가장 많이 공유|Most shared"                                 # from app/(tabs)/search.tsx:689
+- tapOn:
+    id: "search-sort"
 - extendedWaitUntil:
     visible: "정렬 및 필터|Sort and filter"
     timeout: 10000
