@@ -56,6 +56,19 @@ for (const [file, selector, message] of flowContracts) {
   if (!source.includes(selector)) errors.push(file + ': ' + message);
 }
 
+const stableIds = [
+  ['.maestro/browser-clear.yaml', 'id: "found-clear-list"', 'clear-files flow must use the stable clear button testID'],
+  ['.maestro/browser-blocking.yaml', 'id: "browser-settings-entry"', 'browser settings row must use its stable testID'],
+  ['.maestro/browser-blocking.yaml', 'id: "browser-ad-block-toggle"', 'global ad-block switch must use its stable testID'],
+  ['.maestro/search-filters.yaml', 'id: "search-sort"', 'search sort flow must use the stable sort button testID'],
+  ['.maestro/transfers-filters.yaml', 'id: "transfer-filter-done"', 'transfer filter flow must target the Done chip, not card text'],
+  ['.maestro/search-watch.yaml', 'id: "search-watch"', 'watch flow must use the stable watch button testID'],
+];
+for (const [file, selector, message] of stableIds) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  if (!source.includes(selector)) errors.push(file + ': ' + message);
+}
+
 const runner = fs.readFileSync(path.join(root, '.github/scripts/emulator-e2e.sh'), 'utf8');
 const timeout = /timeout\s+(\d+)s\s+maestro test \.maestro\//.exec(runner);
 if (!timeout || Number(timeout[1]) < 1800) {
