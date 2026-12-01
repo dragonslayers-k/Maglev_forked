@@ -117,7 +117,7 @@ export default function BrowserSettings() {
         <ListRow
           title="Ad blocking"
           subtitle="Blocks ads and trackers on the pages you open."
-          accessory={<Toggle value={prefs.adBlock} onValueChange={(adBlock) => setPrefs({ adBlock })} accessibilityLabel="Ad blocking" />}
+          accessory={<Toggle value={prefs.adBlock} onValueChange={(adBlock) => setPrefs({ adBlock })} accessibilityLabel="Ad blocking" testID="browser-ad-block-toggle" />}
         />
       </Card>
 
