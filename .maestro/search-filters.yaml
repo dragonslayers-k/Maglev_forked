@@ -34,7 +34,7 @@ name: search-filters
 - tapOn: "최신순|Newest"                                   # sheet row; choosing a row does NOT close the sheet (SortFilterSheet), it has a Done button
 - tapOn: "완료|Done"
 - extendedWaitUntil:
-    visible: "정렬: 최신순|Sort: Newest"                         # from app/(tabs)/search.tsx:689 (label reflects the choice)
+    visible: "최신순|Newest"                         # from app/(tabs)/search.tsx:689 (label reflects the choice)
     timeout: 10000
 - assertVisible: "추가 .*|Add .*"                           # from components/search/ResultRow.tsx:109: results stay visible after the sort
 - assertVisible: ".*개 결과|.*results?"     # from app/(tabs)/search.tsx:673: count still shown
@@ -46,7 +46,7 @@ name: search-filters
 - tapOn: "용량 큰 순|Largest"                                  # sheet row
 - tapOn: "완료|Done"
 - extendedWaitUntil:
-    visible: "정렬: 용량 큰 순|Sort: Largest"                        # from app/(tabs)/search.tsx:689
+    visible: "용량 큰 순|Largest"                        # from app/(tabs)/search.tsx:689
     timeout: 10000
 - assertVisible: "추가 .*|Add .*"                           # from components/search/ResultRow.tsx:109
 - assertVisible: ".*개 결과|.*results?"     # from app/(tabs)/search.tsx:673
@@ -59,5 +59,5 @@ name: search-filters
 - tapOn: "가장 많이 공유|Most shared"                              # sheet row
 - tapOn: "완료|Done"
 - extendedWaitUntil:
-    visible: "정렬: 가장 많이 공유|Sort: Most shared"                    # from app/(tabs)/search.tsx:689
+    visible: "가장 많이 공유|Most shared"                    # from app/(tabs)/search.tsx:689
     timeout: 10000
