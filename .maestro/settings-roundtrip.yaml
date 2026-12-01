@@ -1,5 +1,5 @@
 # Change three settings in three groups, kill the app, relaunch, and check they persisted. Then restore the defaults.
-# Defaults after onboarding: fontStyle "clean" (constants/copy.ts fontStyleCopy), network.wifiOnly TRUE (onboarding pre-selects Wi-Fi only; the store default is false),
+# Defaults after onboarding: fontStyle "clean|깔끔한" (constants/copy.ts fontStyleCopy), network.wifiOnly TRUE (onboarding pre-selects Wi-Fi only; the store default is false),
 # bandwidth.downloadPreset "UNLIMITED" (context/SettingsContext.tsx).
 # Settings rows are reached with subflows/open-settings-row.yaml (the list is long and keeps its scroll). Pages are left with the in-app "Go back".
 # The font change is made LAST in each phase: in the 0.28 CI run a hardware Back right after changing the font style left the app

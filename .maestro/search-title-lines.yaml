@@ -1,5 +1,5 @@
 # Long torrent names: screenshot the default, then Result name lines 1 and Full name, and restore 2.
-# NEW: depends on result-name-lines change (Settings, Search sources, "Result name lines" chips in
+# NEW: depends on result-name-lines change (Settings, Search sources, "Result name lines|결과 이름 줄 수" chips in
 # app/settings/search-providers.tsx:245; prefs in utils/prefs/search.ts; wrap in components/search/ResultRow.tsx:64).
 appId: com.maglev.plus
 name: search-title-lines
@@ -23,12 +23,12 @@ name: search-title-lines
     visible: "Search sources"                       # page title (the Settings list is gone, so this is not the row)
     timeout: 10000
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (app/settings/search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (app/settings/search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
     text: "2"                                       # NEW: depends on result-name-lines change (chip label, NAME_LINES in search-providers.tsx)
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
 - tapOn: "Go back"
 - tapOn: "Search"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
@@ -42,12 +42,12 @@ name: search-title-lines
     env:
       ROW: "Search sources"
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
     text: "1"                                       # NEW: depends on result-name-lines change (NAME_LINES label "1")
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
 - tapOn: "Go back"
 - tapOn: "Search"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
@@ -61,12 +61,12 @@ name: search-title-lines
     env:
       ROW: "Search sources"
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
-    text: "Full name"                               # NEW: depends on result-name-lines change (NAME_LINES label "Full name")
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
+    text: "Full name|전체 이름"                               # NEW: depends on result-name-lines change (NAME_LINES label "Full name|전체 이름")
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
 - tapOn: "Go back"
 - tapOn: "Search"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
@@ -80,10 +80,10 @@ name: search-title-lines
     env:
       ROW: "Search sources"
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
     text: "2"                                       # NEW: depends on result-name-lines change
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
 - tapOn: "Go back"

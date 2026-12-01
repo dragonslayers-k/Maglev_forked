@@ -18,7 +18,7 @@ name: transfers-link-download
 - tapOn: "Link, magnet or .torrent"
 # from app/add-torrent.tsx:604
 - inputText: "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4"
-- tapOn: "Get info"
+- tapOn: "Get info|정보 가져오기"
 # from app/add-torrent.tsx:618
 - extendedWaitUntil:
     visible: "Start"

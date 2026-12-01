@@ -20,7 +20,7 @@ name: feeds-rule
 - extendedWaitUntil:
     visible: "Auto-download"                        # from app/settings/feeds.tsx:101 (SettingsPage title)
     timeout: 15000
-- tapOn: "Add rule"                                 # from app/settings/feeds.tsx:146
+- tapOn: "Add rule|규칙 추가"                                 # from app/settings/feeds.tsx:146
 - extendedWaitUntil:
     visible: "New rule"                             # from components/feeds/RuleEditorSheet.tsx:54 (sheet title)
     timeout: 10000
