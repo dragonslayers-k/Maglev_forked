@@ -15,7 +15,6 @@ name: browser-detect
     visible: "test-videos.co.uk"
     timeout: 60000
 # maglev://browser?url= only PREFILLS the address bar since 0.19 (app/browser.tsx: an external link never loads by itself), so submit it.
-- # Browser address submitted above.
 # Found-files indicator: "Files · N" (app/browser.tsx:344), accessibilityLabel "Files, N found" (:347).
 - extendedWaitUntil:
     visible: "파일 . [1-9][0-9]*|Files . [1-9][0-9]*" # app/browser.tsx:344
@@ -46,7 +45,7 @@ name: browser-detect
     while:
       notVisible: "Transfers|전송" # the tab label, constants/copy.ts:349 tabsCopy.names.index
     commands:
-      - tapOn: "Go back"
+      - pressKey: Back
 - tapOn: "Transfers|전송"
 # A browser download is a link download, so it renders as DownloadCard, which has no "transfer-card"
 # testID (only torrents' TransferCard does): match by name, as transfers-link-download.yaml does.
