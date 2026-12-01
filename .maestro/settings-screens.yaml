@@ -18,8 +18,8 @@ name: settings-screens
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "업데이트|Updates"
-- assertVisible: "앱 버전|App version"
+      ROW: "목록 업데이트|Updates"
+- assertVisible: "목록 업데이트|List updates"
 - takeScreenshot: settings-updates
 - tapOn: "뒤로 가기|Go back"
 - runFlow:
