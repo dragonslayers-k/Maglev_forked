@@ -1,50 +1,49 @@
-# Ad blocking in the Browser: the per-site switch in "This page" and the global "Ad blocking" setting.
-# Ad blocking UI exists (app/browser.tsx:383 per-site row, app/settings/browser.tsx:119 global toggle), so this file is kept.
-# Test page: https://test-videos.co.uk/bigbuckbunny/mp4-h264 (no ads expected, so the "N blocked" count is not asserted).
+# Per-site ad control and the global Browser settings switch.
 appId: com.maglev.plus
 name: browser-blocking
 ---
 - runFlow: subflows/onboard-if-needed.yaml
 - openLink: "maglev://browser?url=https%3A%2F%2Ftest-videos.co.uk%2Fbigbuckbunny%2Fmp4-h264"
 - extendedWaitUntil:
-    visible: ".*test-videos\\.co\\.uk.*" # app/browser.tsx:268
+    visible: ".*test-videos\\.co\\.uk.*"
     timeout: 30000
-# maglev://browser?url= only PREFILLS the address bar since 0.19 (app/browser.tsx: an external link never loads by itself), so submit it.
 - tapOn:
     id: "browser-address"
 - pressKey: Enter
-# The localized "더보기" button opens the "This page" sheet (app/browser.tsx:930). The per-site row needs a loaded page host (:1117).
 - extendedWaitUntil:
-    visible: ".*test-videos\\.co\\.uk.*" # the bar shows the host once idle, or the full address while it has focus
+    visible: ".*test-videos\\.co\\.uk.*"
     timeout: 60000
 - tapOn: "더보기|More"
 - extendedWaitUntil:
-    visible: "이 사이트 광고 허용|Allow ads on this site" # app/browser.tsx:386, shown when this site is not allowed (default)
+    visible: "이 사이트 광고 허용|Allow ads on this site"
     timeout: 30000
-# Allow ads here, then the row flips (toggleAds, app/browser.tsx:767; notice copy.ts:122).
 - tapOn: "이 사이트 광고 허용|Allow ads on this site"
 - extendedWaitUntil:
-    visible: ".*사이트의 광고를 허용했습니다\\.|Ads allowed on .*" # constants/copy.ts:107
+    visible: ".*사이트의 광고를 허용했습니다\\.|Ads allowed on .*"
     timeout: 15000
 - tapOn: "더보기|More"
-- assertVisible: "이 사이트 광고 차단|Block ads on this site" # app/browser.tsx:386, now allowed here
+- assertVisible: "이 사이트 광고 차단|Block ads on this site"
 - tapOn: "이 사이트 광고 차단|Block ads on this site"
 - extendedWaitUntil:
-    visible: ".*사이트의 광고를 차단합니다\\.|Blocking ads on .*" # constants/copy.ts:108
+    visible: ".*사이트의 광고를 차단합니다\\.|Blocking ads on .*"
     timeout: 15000
 - tapOn: "더보기|More"
-- assertVisible: "이 사이트 광고 허용|Allow ads on this site" # Back to the default per-site state, then scroll the current-page sheet to its Browser settings row.
+- assertVisible: "이 사이트 광고 허용|Allow ads on this site"
+# Browser settings is a lower row in the current-page sheet; scroll it into view before tapping.
 - scrollUntilVisible:
-    element: "브라우저 설정|Browser settings"
+    element:
+      id: "browser-settings-entry"
     direction: DOWN
     timeout: 15000
     visibilityPercentage: 100
     centerElement: true
-- tapOn: "브라우저 설정|Browser settings"
-- extendedWaitUntil:
-    visible: "광고 차단|Ad blocking"
-    timeout: 30000
-# The global switch has the stable accessibility label "Ad blocking". Toggle off and back on to leave CI preferences unchanged.
-- tapOn: "Ad blocking"
-- tapOn: "Ad blocking"
+- tapOn:
+    id: "browser-settings-entry"
+- assertVisible:
+    id: "browser-ad-block-toggle"
+# Toggle off and back on to leave the global preference unchanged for later tests.
+- tapOn:
+    id: "browser-ad-block-toggle"
+- tapOn:
+    id: "browser-ad-block-toggle"
 - tapOn: "뒤로 가기|Go back"
