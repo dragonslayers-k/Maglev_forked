@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  # v7: preserve active full CI/APK builds. New commits may replace a pending run,
+  # v8: preserve active full CI/APK builds and let the localized selector audit run separately. New commits may replace a pending run,
   # but must never cancel the currently executing emulator/build job.
   group: ci-${{ github.ref }}-v8
   cancel-in-progress: false
