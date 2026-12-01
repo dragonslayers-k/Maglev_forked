@@ -13,9 +13,9 @@ name: transfers-filters
 # On CI the torrent finishes within seconds. Tapping "Downloading, 1" races that (the run on 0.30 tapped it, the torrent became
 # Seeding, and the list was empty). Wait until it has settled into Seeding or Done, then tap that pill; those states are stable.
 - extendedWaitUntil:
-    visible: "완료 · 시딩|Seeding|Done"
+    visible: "완료 · 시딩"
     timeout: 120000
-- tapOn: "완료 · 시딩|Seeding|Done"
+- tapOn: "완료 · 시딩"
 # Filter pill with count: components/ui/Chip.tsx:29
 - assertVisible:
     id: "transfer-card"

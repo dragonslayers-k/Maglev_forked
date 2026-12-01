@@ -35,10 +35,9 @@ name: transfers-detail
     index: 0
 - assertVisible: "파일 우선순위|File priority"
 # Priority sheet title for one file: app/torrent/[id].tsx:974
-- tapOn: "닫기|Close"
-# Sheet close: components/ui/Sheet.tsx:164
-- tapOn: "Go back|뒤로"
-# Use the app's explicit detail navigation control; Android Back may only dismiss the file sheet.
+- pressKey: Back
+# Android Back dismisses the priority modal; then the detail header's explicit Go back control returns to Transfers.
+- tapOn: "Go back"
 - extendedWaitUntil:
     visible:
       id: "transfer-card"
