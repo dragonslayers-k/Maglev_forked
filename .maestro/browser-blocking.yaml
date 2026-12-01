@@ -46,7 +46,7 @@ name: browser-blocking
 - tapOn: "뒤로 가기|Go back" # in-app back; hardware Back after toggling a setting left the app in the 0.28 CI run
 - tapOn: "더보기|More"
 # With ad blocking off the per-site row is hidden (app/browser.tsx:383).
-- assertNotVisible: "Allow ads on this site|Block ads on this site"
+- assertNotVisible: "이 사이트 광고 허용|이 사이트 광고 차단|Allow ads on this site|Block ads on this site"
 - tapOn: "브라우저 설정|Browser settings"
 - extendedWaitUntil:
     visible: "광고 차단|Ad blocking"
