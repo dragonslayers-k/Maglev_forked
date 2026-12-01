@@ -15,7 +15,7 @@ name: transfers-filters
 - extendedWaitUntil:
     visible: "완료 · 시딩"
     timeout: 120000
-- tapOn: "완료 · 시딩"
+- tapOn: "완료, [0-9]+|Done, [0-9]+" # Filter chip accessibility label includes its count; do not tap the same status text inside a transfer card.
 # Filter pill with count: components/ui/Chip.tsx:29
 - assertVisible:
     id: "transfer-card"
