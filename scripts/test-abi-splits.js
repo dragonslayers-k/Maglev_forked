@@ -1,6 +1,5 @@
 const assert = require('assert');
 const fs = require('node:fs');
-const fs = require('node:fs');
 const path = require('node:path');
 const { applyAbiSplits, applyArchitectures } = require('../plugins/withAbiSplits');
 
