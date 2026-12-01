@@ -34,15 +34,15 @@ name: transfers-link-download
 # Pause and resume only while it is still running (the Pause button exists only then).
 - runFlow:
     when:
-      visible: "Pause sintel_trailer-480p\\.mp4"
+      visible: "일시 정지 sintel_trailer-480p\\.mp4|Pause sintel_trailer-480p\\.mp4"
     commands:
-      - tapOn: "Pause sintel_trailer-480p\\.mp4"  # components/transfers/DownloadCard.tsx:101
+      - tapOn: "일시 정지 sintel_trailer-480p\\.mp4|Pause sintel_trailer-480p\\.mp4"  # components/transfers/DownloadCard.tsx:101
       - extendedWaitUntil:
-          visible: "Resume sintel_trailer-480p\\.mp4"
+          visible: "재개 sintel_trailer-480p\\.mp4|Resume sintel_trailer-480p\\.mp4"
           timeout: 30000
-      - tapOn: "Resume sintel_trailer-480p\\.mp4"
+      - tapOn: "재개 sintel_trailer-480p\\.mp4|Resume sintel_trailer-480p\\.mp4"
       - extendedWaitUntil:
-          visible: "Pause sintel_trailer-480p\\.mp4|Open sintel_trailer-480p\\.mp4"
+          visible: "일시 정지 sintel_trailer-480p\\.mp4|열기 sintel_trailer-480p\\.mp4|Pause sintel_trailer-480p\\.mp4|Open sintel_trailer-480p\\.mp4"
           timeout: 60000
 # remove-all-with-files.yaml waits for id "transfer-card", which this card does not have, so the steps are spelled out.
 - longPressOn: "sintel_trailer-480p\\.mp4, .*"
