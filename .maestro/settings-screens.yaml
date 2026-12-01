@@ -11,105 +11,105 @@ name: settings-screens
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "About"
-- assertVisible: "Built by Kaos"
+      ROW: "앱 정보|About"
+- assertVisible: "Kaos 제작|Built by Kaos"
 - takeScreenshot: settings-about
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Updates"
-- assertVisible: "App version"
+      ROW: "업데이트|Updates"
+- assertVisible: "앱 버전|App version"
 - takeScreenshot: settings-updates
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Appearance"
-- assertVisible: "Font"
+      ROW: "화면 모양|Appearance"
+- assertVisible: "글꼴|Font"
 - takeScreenshot: settings-appearance
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Notifications"
-- assertVisible: "Finished-download alerts"
+      ROW: "알림|Notifications"
+- assertVisible: "다운로드 완료 알림|Finished-download alerts"
 - takeScreenshot: settings-notifications
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Assistant"
-- assertVisible: "Adds an Assistant tab.*"
+      ROW: "도우미|Assistant"
+- assertVisible: "도우미 탭 추가.*|Adds an Assistant tab.*"
 - takeScreenshot: settings-assistant
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Backup and restore"
-- assertVisible: "Export backup"
+      ROW: "백업 및 복원|Backup and restore"
+- assertVisible: "백업 내보내기|Export backup"
 - takeScreenshot: settings-backup
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Search sources"
-- assertVisible: "Show adult sources"
+      ROW: "검색 사이트|Search sources"
+- assertVisible: "성인 소스 표시|Show adult sources"
 - takeScreenshot: settings-search-sources
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Auto-download"
-- assertVisible: "Download new items automatically"
+      ROW: "자동 다운로드|Auto-download"
+- assertVisible: "새 항목 자동 다운로드|Download new items automatically"
 - takeScreenshot: settings-auto-download
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Speed and sharing"
-- assertVisible: "Download limit"
+      ROW: "속도 및 공유|Speed and sharing"
+- assertVisible: "다운로드 제한|Download limit"
 - takeScreenshot: settings-speed-queue
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Storage"
-- assertVisible: "Download folder"
+      ROW: "저장 공간|Storage"
+- assertVisible: "다운로드 폴더|Download folder"
 - takeScreenshot: settings-storage
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Scheduling"
-- assertVisible: "Use a schedule"
+      ROW: "예약|Scheduling"
+- assertVisible: "예약 사용|Use a schedule"
 - takeScreenshot: settings-scheduling
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Watches"
-- assertVisible: "Maglev checks for new copies.*"
+      ROW: "관심 항목|Watches"
+- assertVisible: "Maglev+가 새 항목을 확인.*|Maglev checks for new copies.*"
 - takeScreenshot: settings-watches
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Network"
-- assertVisible: "Wi-Fi only"
+      ROW: "네트워크|Network"
+- assertVisible: "Wi-Fi에서만|Wi-Fi only"
 - takeScreenshot: settings-network
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Power"
-- assertVisible: "Charging only"
+      ROW: "전원|Power"
+- assertVisible: "충전 중에만|Charging only"
 - takeScreenshot: settings-power
 - tapOn: "Go back"
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Browser"
-- assertVisible: "Ad blocking"
+      ROW: "브라우저|Browser"
+- assertVisible: "광고 차단|Ad blocking"
 - takeScreenshot: settings-browser
 - tapOn: "Go back"

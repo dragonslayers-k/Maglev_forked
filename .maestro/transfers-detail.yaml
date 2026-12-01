@@ -33,9 +33,9 @@ name: transfers-detail
 - tapOn:
     text: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, .*"
     index: 0
-- assertVisible: "File priority"
+- assertVisible: "파일 우선순위|File priority"
 # Priority sheet title for one file: app/torrent/[id].tsx:974
-- tapOn: "Close"
+- tapOn: "닫기|Close"
 # Sheet close: components/ui/Sheet.tsx:164
 - tapOn: "Go back"
 # Screen back button: components/ui/Screen.tsx:38
