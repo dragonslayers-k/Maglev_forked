@@ -1,5 +1,5 @@
 # Watch a search, check it is listed under Settings, Watches, then delete it.
-# If "Sintel" is already watched, the Watch tap shows "You are already watching that." and the flow still continues.
+# The result may already be watched; the UI exposes its added state as "Sintel, added".
 appId: com.maglev.plus
 name: search-watch
 ---
