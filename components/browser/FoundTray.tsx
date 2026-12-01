@@ -239,6 +239,7 @@ export function FoundTray({ visible, items, onClose, onPick, onPickStream, onRem
               haptic="select"
               accessibilityRole="button"
               accessibilityLabel={foundTray.clearLabel}
+              testID="found-clear-list"
               style={styles.clear}
             >
               <Text style={styles.clearText}>{foundTray.clear}</Text>
