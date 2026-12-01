@@ -822,3 +822,25 @@ This is the authoritative failure-prevention record. Do not repeat a fix or laun
 - The workflow comment claimed active CI/APK builds would not be cancelled, but the actual setting was `cancel-in-progress: true`. This contradicted the comment and caused active #963 to be cancelled when the tracker-only #964 run arrived. This was a separate process defect, not an app/test failure.
 - Commit `1a4f0aec651e9e93300f3e12fac2ea1a12816811` changes the CI concurrency group to v7 and sets `cancel-in-progress: false`. Active emulator/build validation now completes instead of being cancelled by a newer commit; GitHub may still replace an older pending run.
 - Future diagnosis must distinguish `cancelled` runs caused by superseding commits from genuine failed checks. Do not launch redundant commits while a useful run is active.
+
+
+## CI incident ledger — 2026-12-01 follow-up (runs #962–#966)
+
+| Run | Result | Evidence / root cause |
+|---|---|---|
+| #962–#963 | cancelled | Superseded during rapid consecutive pushes; not product-test evidence. Avoid generating duplicate runs for each file edit. |
+| #964 | failure | JS/contract/ABI passed; Rust Go test `TestMemoryWireGuardHTTPDNSAndTLS` timed out at 120s. `TestWireGuardEndToEndHTTPDNSAndTLS` immediately before it passed. Stack trace shows goroutines blocked in gVisor netstack channel/tcp close paths. This is a reproducible memory-bind teardown/test-fixture hang, not a Rust compiler error. |
+| #965 | failure | Build APK succeeded; emulator booted; 59MB x86_64 APK pushed successfully (1.8s); `pm install -r -g` succeeded (~170s). The following verification queried `com.maglev`, but `app.json` explicitly declares Android package `com.maglev.plus`. Every Maestro flow also used stale `appId: com.maglev`, so all flows reported Package not installed. The test harness identity was wrong; app installation itself succeeded. E2E was terminated at the 18-minute runner limit. |
+| #966 | failure | JS, contract, Rust tests and ARM64 build passed; x86_64 native job failed before compilation because `taiki-e/install-action@v2` fell back to cargo-binstall and GitHub release asset download for cargo-ndk returned HTTP 618 / invalid gzip header. APK job skipped. This is an external release-asset installer failure. |
+
+### Fixes committed after these failures
+
+- Maestro YAML app IDs updated from `com.maglev` to the authoritative Expo Android package `com.maglev.plus` (onboarding, pause/resume, feeds, transfers, browser, search, settings and shared app-launch subflows). Do not revert these IDs to the old package.
+- Commit `47730796c6414af3e0c816b237885885b36403a9`: E2E package verification now uses `pm path com.maglev.plus`, matching `app.json`.
+- Commit `e613534424ed7116999ee8a1af7d946f091abb6a`: replace GitHub release-asset based cargo-ndk installer with pinned `cargo install cargo-ndk --version 4.1.2 --locked` from crates.io to avoid the observed HTTP 618 binary-asset failure. This still requires CI verification.
+
+### Outstanding blocker
+
+- The Go test `TestMemoryWireGuardHTTPDNSAndTLS` must be isolated and fixed. It hangs during memory ChannelBind/gVisor teardown although the real UDP integration test passes. Inspect and repair the test peer's shutdown/connection lifecycle; do not merely raise the global test timeout. Keep a focused regression test and prove `go test -count=1 -timeout 2m -v .` completes.
+- Do not mark E2E complete until the exact APK installs under `com.maglev.plus`, Maestro flows run and pass, and ARM64 APK signing/version/ABI checks and artifact hash are recorded.
+- #965 proves APK transfer and PackageManager installation work; #966 proves ARM64 native build can pass while x86 tool installation can independently fail. Keep these facts distinct in future reports.
