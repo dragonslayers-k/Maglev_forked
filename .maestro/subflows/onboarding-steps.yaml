@@ -1,23 +1,23 @@
-# Copy is sourced from constants/copy.ts; buttons are defined in app/onboarding.tsx.
+# Button labels are localized by constants/korean.ts even when emulator locale is en-US.
 appId: com.maglev.plus
 ---
 - tapOn: "Get started"
 - extendedWaitUntil:
     visible: "다운로드 완료 알림"
     timeout: 20000
-- tapOn: "Not now"
+- tapOn: "나중에"
 - extendedWaitUntil:
     visible: "다운로드 폴더"
     timeout: 20000
-- tapOn: "Skip"
+- tapOn: "건너뛰기"
 - extendedWaitUntil:
     visible: "백그라운드 실행 유지"
     timeout: 20000
-- tapOn: "Skip"
+- tapOn: "건너뛰기"
 - extendedWaitUntil:
     visible: "모바일 데이터로 다운로드할까요?"
     timeout: 20000
-- tapOn: "Continue"
+- tapOn: "계속"
 - extendedWaitUntil:
-    visible: "Transfers"
+    visible: "전송"
     timeout: 30000
