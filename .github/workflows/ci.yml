@@ -413,66 +413,14 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          target: google_atd
           profile: pixel_2
           ram-size: 2048M
           cores: 2
-          # Hosted runners use TCG (software CPU emulation); reduce AVD load and
-          # allow a longer first boot instead of timing out before Maestro starts.
-          emulator-boot-timeout: 900
+          # Android Test Device image is leaner for CI than the full Google APIs image.
+          emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: |
-            set -euo pipefail
-            mkdir -p maestro-debug
-            # The emulator action can leave the default serial stale while ADB reconnects.
-            # Select the live emulator, wait for boot, and retry transient ADB loss.
-            adb start-server
-            SERIAL=""
-            for attempt in $(seq 1 24); do
-              SERIAL="$(adb devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
-              if [ -n "$SERIAL" ]; then break; fi
-              adb reconnect offline >/dev/null 2>&1 || true
-              adb start-server >/dev/null 2>&1 || true
-              sleep 5
-            done
-            if [ -z "$SERIAL" ]; then
-              echo "::error::No online emulator appeared in adb devices after 120 seconds"
-              adb devices -l || true
-              exit 1
-            fi
-            export ANDROID_SERIAL="$SERIAL"
-            echo "Selected emulator: $ANDROID_SERIAL"
-            adb -s "$ANDROID_SERIAL" wait-for-device
-            for attempt in $(seq 1 60); do
-              BOOT="$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              [ "$BOOT" = "1" ] && break
-              sleep 2
-            done
-            if [ "${BOOT:-}" != "1" ]; then
-              echo "::error::Emulator ADB connected but Android boot did not complete"
-              adb devices -l || true
-              adb -s "$ANDROID_SERIAL" logcat -d -t 3000 > maestro-debug/adb-logcat-boot-failed.txt || true
-              exit 1
-            fi
-            adb_retry() {
-              local attempt
-              for attempt in 1 2 3; do
-                if adb -s "$ANDROID_SERIAL" "$@"; then return 0; fi
-                echo "ADB command failed (attempt $attempt/3): $*; reconnecting"
-                adb reconnect offline >/dev/null 2>&1 || true
-                adb start-server >/dev/null 2>&1 || true
-                sleep 4
-                adb -s "$ANDROID_SERIAL" wait-for-device || true
-              done
-              adb devices -l || true
-              adb -s "$ANDROID_SERIAL" logcat -d -t 3000 > maestro-debug/adb-logcat-command-failed.txt || true
-              return 1
-            }
-            trap 'status=$?; adb devices -l > maestro-debug/adb-devices-on-exit.txt 2>&1 || true; adb -s "$ANDROID_SERIAL" logcat -d -t 3000 > maestro-debug/adb-logcat-on-exit.txt 2>&1 || true; exit "$status"' EXIT
-            adb_retry shell settings put global hide_error_dialogs 1
-            adb_retry install -r android/app/build/outputs/apk/release/app-x86_64-release.apk
-            adb_retry shell dumpsys package com.maglev | grep -E "versionCode|versionName" || true
-            maestro test .maestro/ --format junit --output maestro-report.xml --debug-output maestro-debug --flatten-debug-output
+          script: bash .github/scripts/emulator-e2e.sh
 
       - name: Upload emulator evidence
         if: always()
