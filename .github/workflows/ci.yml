@@ -16,9 +16,9 @@ permissions:
   contents: read
 
 concurrency:
-  # v12: bypass stale v11 builds after the Maestro contract caught a selector mismatch.
-  # Keep prior runs intact; verify the corrected, latest selector set independently.
-  group: ci-${{ github.ref }}-v12
+  # v13: run evidence-based stable-testID fixes independently of stale v12 builds.
+  # Keep previous runs intact; the latest selector/UI contract needs a fresh full E2E.
+  group: ci-${{ github.ref }}-v13
   cancel-in-progress: false
 
 jobs:
