@@ -45,7 +45,7 @@ interface RowSpec {
 const SettingsRow = React.memo(function SettingsRow({ icon, title, value, route }: RowSpec) {
   const router = useRouter();
   const onPress = useCallback(() => router.push(`/settings/${route}` as never), [router, route]);
-  return <ListRow icon={icon} title={title} value={value} onPress={onPress} />;
+  return <ListRow icon={icon} title={title} value={value} onPress={onPress} testID={`settings-row-${route}`} />;
 });
 
 /** Stats row: opens the Stats screen, which lives outside /settings. */
