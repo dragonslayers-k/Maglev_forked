@@ -55,7 +55,7 @@ echo "x86_64 APK size: $(du -h "$APK" | cut -f1)"
 # separately bounded and diagnosable.
 adb_cmd "push-x86_64-apk" 240 push "$APK" /data/local/tmp/maglev-x86_64.apk
 adb_cmd "install-x86_64-apk" 360 shell pm install -r -g /data/local/tmp/maglev-x86_64.apk
-adb_cmd "verify-installed-package" 90 shell dumpsys package com.maglev
+adb_cmd "verify-installed-package" 90 shell pm path com.maglev.plus
 
 echo "E2E step: Maestro flow suite (timeout 600s)"
 timeout 600s maestro test .maestro/ --format junit --output maestro-report.xml --debug-output maestro-debug --flatten-debug-output
