@@ -50,6 +50,9 @@ const flowContracts = [
   ['.maestro/browser-detect.yaml', '선택 항목 삭제|Delete selected', 'browser download cleanup must use the localized bulk action'],
   ['.maestro/browser-clear.yaml', '목록에서 제거', 'found-file removal must match the copy contract'],
   ['.maestro/browser-blocking.yaml', '더보기|More', 'browser menu selector must include its Korean accessibility label'],
+  ['.maestro/browser-blocking.yaml', '닫기|Close', 'current-page sheet must close with its actual close control; it has no Settings row'],
+  ['.maestro/transfers-filters.yaml', '정렬 기준|Sort by', 'sort sheet title must be bilingual and match the actual localized title'],
+  ['.maestro/settings-screens.yaml', '성인 사이트를 ‘사용 안 함’ 목록에 표시|Show adult sites in the disabled list', 'search-source setting assertion must match the actual bilingual label'],
 ];
 for (const [file, selector, message] of flowContracts) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
