@@ -35,7 +35,7 @@ name: transfers-detail
     text: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, .*"
     index: 0
 # The toolbar button's visible title is "First"; the longer phrase is only its accessibilityLabel.
-- tapOn: "First"
+- tapOn: "먼저 다운로드|Download these first"
 # FileListRow accessibilityLabel exposes the applied priority state.
 - extendedWaitUntil:
     visible: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, download first"

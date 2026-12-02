@@ -115,3 +115,10 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - No product code, protected baseline #702, main or release changed. #1071 remains historical; latest-head acceptance requires full CI success, 18/18 E2E and signed ARM64 APK artifact.
 
 - CI dispatch: the combined flow+audit commit was installed with a Git-data ref update; to ensure a PR synchronize event, this audit was touched through the Contents API. Evaluate only the new run whose head includes the visible First selector and the row-state assertion.
+
+
+## #1077 hierarchy-driven correction (2026-12-02)
+- CI #1077 run 46849814917, head d97953a05bafc83c8cecbc688449dab7761ffbe5: 17/18 Maestro; build/sign/version/native checks passed, APK upload skipped. Evidence artifact 15594155748 inspected.
+- Failure screenshot and hierarchy show selection mode active and one file selected. Actual visible Korean priority action is **우선**; its accessibility label is **먼저 다운로드**. The test searched visible English title **First**, absent in this Korean emulator. Previous claim that First was the visible control was incorrect.
+- Corrected selector to bilingual accessible action `먼저 다운로드|Download these first`; retained the post-action row priority assertion. This is a test-selector correction; app behavior was not changed.
+- Verify latest full CI from its own report: 18/18 and signed ARM64 APK artifact required. Baseline #702, main and release remain unchanged.
