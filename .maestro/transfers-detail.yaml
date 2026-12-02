@@ -25,16 +25,18 @@ name: transfers-detail
 - assertVisible: "속도|Speed"
 - assertVisible: "저장 위치|Saved to"
 - tapOn: "파일|Files"
-# File row label: `${file.path}, ${size}, ${pct} percent, ${priority}` (components/detail/FileListRow.tsx:48). Rows are sorted by name and the
-# list is long (Sintel has subtitle files before the .mp4, and the torrent can finish in seconds on CI), so match any row, not an .mp4.
+# File rows expose their full accessible label. Long-press one row to enter selection mode,
+# then use the explicit accessible action to set priority. This avoids tapping a text child that can
+# be intercepted by the nested row/action layout and verifies the actual priority change.
 - extendedWaitUntil:
     visible: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, .*"
     timeout: 90000
-- tapOn:
+- longPressOn:
     text: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, .*"
     index: 0
-- assertVisible: "파일 우선순위|File priority"
-# Priority sheet title for one file: app/torrent/[id].tsx:974
+- tapOn: "Download these first"
+- assertVisible: "First"
+# Selection toolbar action: app/torrent/[id].tsx (selectActions), FileListRow.tsx (first-priority chip).
 - pressKey: Back
 # Android Back dismisses the priority modal; then the detail header's explicit Go back control returns to Transfers.
 - tapOn: "Go back|뒤로"
