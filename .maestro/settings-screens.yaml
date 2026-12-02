@@ -96,7 +96,7 @@ name: settings-screens
     file: subflows/open-settings-row.yaml
     env:
       ROW: "관심 항목|Watches"
-- assertVisible: "Maglev+가 새 항목을 확인.*|Maglev checks for new copies.*"
+- assertVisible: "백그라운드에서 새 영상이나 파일을 확인하고 발견하면 알려 드립니다"
 - takeScreenshot: settings-watches
 - tapOn: "뒤로 가기|Go back"
 - runFlow:

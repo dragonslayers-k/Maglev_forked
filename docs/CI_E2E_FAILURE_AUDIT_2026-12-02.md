@@ -62,3 +62,11 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Next run is a single new CI after the contract and this audit update are committed atomically. Do not merge/release; preserve baseline #702.
 
 - CI trigger note: the atomic Git-data ref update did not create an Actions run; pushed the audit record through the repository contents API so the corrected branch head receives a normal PR synchronize event. The run must target the new head, not #1062.
+
+
+## #1063 / #1064 emulator evidence (2026-12-02)
+- #1063 run 46780467755, commit 547eb7743e6a740175279f02406b3f60f9f84e98: all static/JS/Rust checks, both native ABIs, APK assembly/signing/version checks and emulator install passed; Maestro **17/18**. Only `.maestro/settings-screens.yaml` failed at Watches page assertion.
+- #1064 run 46780503794, commit b2b40373fe58fd5b69559aa2b4d71e1db078124b: same single E2E failure, **17/18**. Both evidence artifacts were downloaded and inspected: 15558307953 and 15561292765.
+- Exact hierarchy in both runs shows actual Korean description: `Maglev+가 백그라운드에서 새 영상이나 파일을 확인하고 발견하면 알려 드립니다.`; expected text `Maglev+가 새 항목을 확인...` and invented English `Maglev checks for new copies` do not exist in the UI. This was a test selector defect, not an APK/build regression.
+- Corrected the assertion to the distinctive actual Korean substring `백그라운드에서 새 영상이나 파일을 확인하고 발견하면 알려 드립니다` (avoids regex special-character issue in literal `Maglev+`). Added the same exact selector to the static flow contract. All other 17 flows passed in both runs.
+- Acceptance remains 18/18; no merge/release and no baseline #702 change.

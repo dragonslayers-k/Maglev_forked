@@ -53,6 +53,7 @@ const flowContracts = [
   ['.maestro/browser-blocking.yaml', '닫기|Close', 'current-page sheet must close with its actual close control; it has no Settings row'],
   ['.maestro/transfers-filters.yaml', '정렬 기준|Sort by', 'sort sheet title must be bilingual and match the actual localized title'],
   ['.maestro/settings-screens.yaml', '성인 사이트를 ‘사용 안 함’ 목록에 표시|Show adult sites in the disabled list', 'search-source setting assertion must match the actual bilingual label'],
+  ['.maestro/settings-screens.yaml', '백그라운드에서 새 영상이나 파일을 확인하고 발견하면 알려 드립니다', 'Watches page assertion must match the actual localized descriptive copy from emulator hierarchy'],
 ];
 for (const [file, selector, message] of flowContracts) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
