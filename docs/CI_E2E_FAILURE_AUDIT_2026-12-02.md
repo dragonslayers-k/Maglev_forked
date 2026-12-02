@@ -82,3 +82,10 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Acceptance still requires 18/18 and a signed ARM64 APK artifact validated from the passing run.
 
 - CI dispatch note for correction commit c0d8e424ed379ac3253ac18d7dc152e89e4bf901: the Git-data branch ref update did not create a PR synchronize run. Updated this audit file via Contents API to trigger a run against the corrected combined branch head; verify the run SHA is the resulting commit before evaluating.
+
+
+## #1067 / #1068 validation-contract failure and correction (2026-12-02)
+- #1067 run 46805151470 and #1068 run 46805178971 both failed before APK/E2E. JS check step `Validate Maestro flow package IDs and suite timeout` rejected the Watches selector. Rust tests, contract tests and both Android ABI native builds passed.
+- Root cause: the Maestro YAML double-quoted string stores the regex period as a backslash-escaped sequence (two backslashes in YAML source); the JS contract compared a one-backslash string. The contract therefore rejected the correct YAML selector. This is a static test-of-test defect, not a product APK failure.
+- Corrected the contract literal to match the YAML-escaped representation in commit 0699e82b7ab4dbbfc94127b682ad8543607915a1. Trigger one fresh run from the combined branch head; require the static contract to pass before proceeding to APK/E2E.
+- No product code, protected baseline #702, main, or release changed. Acceptance remains 18/18 Maestro plus signed APK validation.
