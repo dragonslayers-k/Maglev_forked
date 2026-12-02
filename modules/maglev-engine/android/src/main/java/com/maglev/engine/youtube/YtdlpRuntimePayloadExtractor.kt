@@ -1,0 +1,85 @@
+package com.maglev.engine.youtube
+
+import java.io.File
+import java.io.InputStream
+import java.util.UUID
+import java.util.zip.ZipInputStream
+
+/**
+ * Extracts the ZIP payload shipped in an official YTDLnis helper APK native library.
+ * Treat the archive as untrusted input: reject traversal and bound expansion.
+ */
+internal object YtdlpRuntimePayloadExtractor {
+    data class ExtractionResult(val files: Int, val bytes: Long, val directory: File)
+
+    private const val MAX_ENTRIES = 4096
+    private const val MAX_EXPANDED_BYTES = 256L * 1024L * 1024L
+    private const val BUFFER_SIZE = 32 * 1024
+
+    fun extract(input: InputStream, destination: File): ExtractionResult {
+        val parent = destination.absoluteFile.parentFile
+            ?: throw IllegalArgumentException("Destination must have a parent directory")
+        if (!parent.exists() && !parent.mkdirs()) throw IllegalStateException("Unable to create extraction parent")
+        val parentCanonical = parent.canonicalFile
+        val target = File(parentCanonical, destination.name)
+        require(target.parentFile?.canonicalFile == parentCanonical) { "Invalid destination" }
+
+        val staging = File(parentCanonical, "." + destination.name + ".staging-" + UUID.randomUUID())
+        if (!staging.mkdirs()) throw IllegalStateException("Unable to create staging directory")
+        var fileCount = 0
+        var expandedBytes = 0L
+        var committed = false
+        try {
+            ZipInputStream(input.buffered()).use { zip ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                var entry = zip.nextEntry
+                var entries = 0
+                while (entry != null) {
+                    entries++
+                    require(entries <= MAX_ENTRIES) { "Archive contains too many entries" }
+                    val relative = validateEntryName(entry.name)
+                    val output = File(staging, relative)
+                    val canonicalOutput = output.canonicalFile
+                    val stagingPath = staging.canonicalPath + File.separator
+                    require(canonicalOutput.path.startsWith(stagingPath)) { "Archive entry escapes destination" }
+                    if (entry.isDirectory) {
+                        if (!canonicalOutput.exists() && !canonicalOutput.mkdirs()) throw IllegalStateException("Unable to create archive directory")
+                    } else {
+                        val outputParent = canonicalOutput.parentFile ?: throw IllegalArgumentException("Invalid archive file path")
+                        if (!outputParent.exists() && !outputParent.mkdirs()) throw IllegalStateException("Unable to create archive directory")
+                        canonicalOutput.outputStream().buffered().use { sink ->
+                            while (true) {
+                                val read = zip.read(buffer)
+                                if (read < 0) break
+                                expandedBytes += read
+                                require(expandedBytes <= MAX_EXPANDED_BYTES) { "Archive expands beyond the allowed size" }
+                                sink.write(buffer, 0, read)
+                            }
+                        }
+                        fileCount++
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+            require(fileCount > 0) { "Archive contains no files" }
+            if (target.exists() && !target.deleteRecursively()) throw IllegalStateException("Unable to replace previous extracted payload")
+            if (!staging.renameTo(target)) throw IllegalStateException("Unable to activate extracted payload directory")
+            committed = true
+            return ExtractionResult(fileCount, expandedBytes, target)
+        } finally {
+            if (!committed) staging.deleteRecursively()
+        }
+    }
+
+    internal fun validateEntryName(name: String): String {
+        require(name.isNotBlank() && name.length <= 1024) { "Invalid archive entry name" }
+        require(!name.startsWith("/") && !name.startsWith("\\") && name.indexOf(0) < 0) { "Absolute or malformed archive path" }
+        require(name.indexOf('\\') < 0 && name.indexOf(':') < 0) { "Non-portable archive path" }
+        val segments = name.trimEnd('/').split('/')
+        require(segments.isNotEmpty() && segments.none { it.isEmpty() || it == "." || it == ".." }) {
+            "Archive path contains an unsafe segment"
+        }
+        return segments.joinToString(File.separator)
+    }
+}
