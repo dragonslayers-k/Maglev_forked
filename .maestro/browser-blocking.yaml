@@ -29,11 +29,5 @@ name: browser-blocking
     timeout: 15000
 - tapOn: "더보기|More"
 - assertVisible: "이 사이트 광고 허용|Allow ads on this site"
-# Open the dedicated Browser settings from the Settings tab; current-page sheet items are not reliably exposed by accessibility.
-- tapOn: "설정|Settings"
-- tapOn: "브라우저, 광고 차단 켜짐|Browser, Ad blocking on"
-- assertVisible: "광고 차단|Ad blocking"
-# Toggle off and back on to leave the global preference unchanged for later tests.
-- tapOn: "광고 차단|Ad blocking"
-- tapOn: "광고 차단|Ad blocking"
-- tapOn: "뒤로 가기|Go back"
+# The current-page sheet has no Settings entry (verified in #1060 hierarchy). Close it; the global switch is covered in settings-screens.
+- tapOn: "닫기|Close"
