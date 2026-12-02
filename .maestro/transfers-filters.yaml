@@ -41,13 +41,13 @@ name: transfers-filters
     id: "transfer-card"
 # Sort: IconButton "Sort transfers" (app/(tabs)/index.tsx:552), sheet title "Sort by" (components/transfers/SortSheet.tsx:20)
 - tapOn: "전송 항목 정렬|Sort transfers"
-- assertVisible: "Sort by"
+- assertVisible: "정렬 기준|Sort by"
 - tapOn: "진행률|Progress"
 # Sort label: components/transfers/model.ts:18-27. Choosing a row closes the sheet (SortSheet.tsx:36-39).
 - assertVisible:
     id: "transfer-card"
 - tapOn: "전송 항목 정렬|Sort transfers"
-- assertVisible: "Sort by"
+- assertVisible: "정렬 기준|Sort by"
 - tapOn: "추가한 날짜|Date added"
 # Reset to the default sort (utils/prefs/transfers.ts DEFAULT_SORT: added, desc). Its direction is set by the segmented control; desc is the default.
 - assertVisible:
