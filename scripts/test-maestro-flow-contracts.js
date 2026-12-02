@@ -62,7 +62,6 @@ for (const [file, selector, message] of flowContracts) {
 const stableIds = [
   ['.maestro/browser-clear.yaml', 'id: "found-clear-list"', 'clear-files flow must use the stable clear button testID'],
   
-  ['.maestro/browser-blocking.yaml', '광고 차단|Ad blocking', 'browser global ad-block setting must be checked through the settings page'],
   ['.maestro/search-filters.yaml', 'id: "search-sort"', 'search sort flow must use the stable sort button testID'],
   
   ['.maestro/search-watch.yaml', 'id: "search-watch"', 'watch flow must use the stable watch button testID'],

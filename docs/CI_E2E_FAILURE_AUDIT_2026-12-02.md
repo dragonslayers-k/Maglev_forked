@@ -52,3 +52,11 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Corrections committed: 2c59ca2b browser-blocking closes the actual sheet and leaves global ad-block preference verification to settings-screens; 804ba6cb uses bilingual sort sheet title; 3c5c692f uses the actual bilingual search-source label.
 - Contract updated to lock these exact bilingual strings and prevent regression. This is a targeted verified localization audit for the three #1060 failures, not a claim that every product string across the entire app has been exhaustively translated. Before acceptance, review all 18 flow files' bilingual selectors and run the fast static contract first; run full emulator only after the contract is clean.
 - No baseline #702, main, or release changes. Next CI must be judged from the latest branch head and its own E2E artifact.
+
+
+## Latest CI follow-up: #1061 and #1062 (2026-12-02)
+- #1061 run ID 46779526001, commit 3c5c692f: JS checks failed at the static Maestro flow contract; native Rust and both Android ABI builds passed. APK build was skipped because the JS gate failed.
+- #1062 run ID 46779584147, commit d1aeddc0: same static contract failure, confirmed from job log. Exact failure: `.maestro/browser-blocking.yaml: browser global ad-block setting must be checked through the settings page`.
+- Root cause: the browser-blocking flow was correctly changed after #1060 to close the current-page sheet and defer global ad-block verification to `settings-screens.yaml`, but the contract still required the old global-setting selector to exist in `browser-blocking.yaml`. The contract contradicted the corrected flow and prevented APK/E2E stages from running.
+- Corrective action: remove that stale contract assertion. Global ad-block verification remains explicitly covered in `settings-screens.yaml` (Browser page, bilingual `광고 차단|Ad blocking` assertion).
+- Next run is a single new CI after the contract and this audit update are committed atomically. Do not merge/release; preserve baseline #702.
