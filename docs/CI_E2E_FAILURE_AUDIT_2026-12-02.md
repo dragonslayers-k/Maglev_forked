@@ -72,3 +72,11 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Acceptance remains 18/18; no merge/release and no baseline #702 change.
 
 - Validation trigger: final branch contents include the corrected Watches selector, static contract and evidence audit above; this commit exists only to dispatch one fresh CI run on the combined tree.
+
+
+## #1066 emulator evidence and next correction (2026-12-02)
+- CI #1066 run 46791589547, commit 8e6538d9a71868c80950570a3ae56b966541bff2: JS/contract, Rust, both native ABI builds, release APK assembly/signing/version checks and emulator installation passed; blocking Maestro E2E failed **16/18**. Evidence artifact 15564599773 (emulator-evidence), downloaded and inspected.
+- Failed flow 1: `.maestro/settings-screens.yaml` Watches assertion. Actual hierarchy text is `Maglev+가 백그라운드에서 새 영상이나 파일을 확인하고 발견하면 알려 드립니다.`; assertion matched only the middle substring, but Maestro's text regex requires the full accessible text. Change to a full-string regex with wildcard prefix and escaped final period; static contract updated to require that selector.
+- Failed flow 2: `.maestro/transfers-link-download.yaml` could not reach the ready-to-download phase. Actual app UI says `이 링크를 사용할 수 없습니다` and `The site refused this link...`; no Start button exists. The previous Blender fixture is unreliable from CI. Replace it with a small direct MP4 fixture at `https://loremfile.dev/mp4/sample.mp4` (public sample-file host) and re-run the full suite; do not treat this as a product pass until the probe/download flow succeeds.
+- Corrected both test inputs in one atomic branch commit. This is a test-fixture and selector correction only; no app product code, baseline #702, main, or release changes.
+- Acceptance still requires 18/18 and a signed ARM64 APK artifact validated from the passing run.

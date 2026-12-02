@@ -1,5 +1,5 @@
 # Add a direct https link, check its card, pause and resume it if it is still running, then clean up.
-# The file is Blender Foundation's Sintel trailer (CC BY 3.0), about 4 MB.
+# The file is small stable direct MP4 test fixture (about 2 MB).
 # Selectors: "Add a link or torrent" = components/FloatingActionButton.tsx:14 (default accessibilityLabel).
 #   "Type a link" = components/add/AddMenuSheet.tsx:46 (copy: constants/copy.ts addMenu.typeHint row title).
 #   "Link, magnet or .torrent|링크, 마그넷 또는 .torrent" = app/add-torrent.tsx:604. Routes https links to app/add-download.tsx (add-torrent.tsx:168).
@@ -17,7 +17,7 @@ name: transfers-link-download
 # from components/add/AddMenuSheet.tsx:46
 - tapOn: "링크, 마그넷 또는 .torrent|Link, magnet or .torrent"
 # from app/add-torrent.tsx:604
-- inputText: "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4"
+- inputText: "https://loremfile.dev/mp4/sample.mp4"
 - tapOn: "정보 가져오기|Get info"
 # from app/add-torrent.tsx:618
 - extendedWaitUntil:
