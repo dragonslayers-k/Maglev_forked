@@ -70,3 +70,5 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Exact hierarchy in both runs shows actual Korean description: `Maglev+가 백그라운드에서 새 영상이나 파일을 확인하고 발견하면 알려 드립니다.`; expected text `Maglev+가 새 항목을 확인...` and invented English `Maglev checks for new copies` do not exist in the UI. This was a test selector defect, not an APK/build regression.
 - Corrected the assertion to the distinctive actual Korean substring `백그라운드에서 새 영상이나 파일을 확인하고 발견하면 알려 드립니다` (avoids regex special-character issue in literal `Maglev+`). Added the same exact selector to the static flow contract. All other 17 flows passed in both runs.
 - Acceptance remains 18/18; no merge/release and no baseline #702 change.
+
+- Validation trigger: final branch contents include the corrected Watches selector, static contract and evidence audit above; this commit exists only to dispatch one fresh CI run on the combined tree.
