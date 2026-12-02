@@ -74,8 +74,10 @@ internal object YtdlpRuntimePayloadExtractor {
 
     internal fun validateEntryName(name: String): String {
         require(name.isNotBlank() && name.length <= 1024) { "Invalid archive entry name" }
-        require(!name.startsWith("/") && !name.startsWith("\\") && name.indexOf(0) < 0) { "Absolute or malformed archive path" }
-        require(name.indexOf('\\') < 0 && name.indexOf(':') < 0) { "Non-portable archive path" }
+        require(!name.startsWith("/") && !name.startsWith("\\") && name.contains('\u0000').not()) {
+            "Absolute or malformed archive path"
+        }
+        require(!name.contains('\\') && !name.contains(':')) { "Non-portable archive path" }
         val segments = name.trimEnd('/').split('/')
         require(segments.isNotEmpty() && segments.none { it.isEmpty() || it == "." || it == ".." }) {
             "Archive path contains an unsafe segment"
