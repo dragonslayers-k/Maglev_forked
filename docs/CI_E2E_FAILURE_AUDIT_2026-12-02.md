@@ -60,3 +60,5 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Root cause: the browser-blocking flow was correctly changed after #1060 to close the current-page sheet and defer global ad-block verification to `settings-screens.yaml`, but the contract still required the old global-setting selector to exist in `browser-blocking.yaml`. The contract contradicted the corrected flow and prevented APK/E2E stages from running.
 - Corrective action: remove that stale contract assertion. Global ad-block verification remains explicitly covered in `settings-screens.yaml` (Browser page, bilingual `광고 차단|Ad blocking` assertion).
 - Next run is a single new CI after the contract and this audit update are committed atomically. Do not merge/release; preserve baseline #702.
+
+- CI trigger note: the atomic Git-data ref update did not create an Actions run; pushed the audit record through the repository contents API so the corrected branch head receives a normal PR synchronize event. The run must target the new head, not #1062.
