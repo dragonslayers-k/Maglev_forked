@@ -51,6 +51,7 @@ internal object YtdlpRuntimePayloadExtractor {
                     } else {
                         val outputParent = canonicalOutput.parentFile ?: throw IllegalArgumentException("Invalid archive file path")
                         if (!outputParent.exists() && !outputParent.mkdirs()) throw IllegalStateException("Unable to create archive directory")
+                        if (!outputParent.isDirectory) throw IllegalStateException("Archive path conflicts with an existing file")
                         canonicalOutput.outputStream().buffered().use { sink ->
                             while (true) {
                                 val read = zip.read(buffer)
