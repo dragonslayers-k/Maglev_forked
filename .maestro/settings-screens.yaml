@@ -61,7 +61,7 @@ name: settings-screens
     file: subflows/open-settings-row.yaml
     env:
       ROW: "검색 사이트|Search sources"
-- assertVisible: "성인 소스 표시|Show adult sources"
+- assertVisible: "성인 사이트를 ‘사용 안 함’ 목록에 표시|Show adult sites in the disabled list"
 - takeScreenshot: settings-search-sources
 - tapOn: "뒤로 가기|Go back"
 - runFlow:
