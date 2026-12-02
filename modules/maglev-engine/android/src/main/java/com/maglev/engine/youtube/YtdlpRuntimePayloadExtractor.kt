@@ -28,16 +28,20 @@ internal object YtdlpRuntimePayloadExtractor {
         if (!staging.mkdirs()) throw IllegalStateException("Unable to create staging directory")
         var fileCount = 0
         var expandedBytes = 0L
+        val backup = File(parentCanonical, "." + destination.name + ".backup-" + UUID.randomUUID())
+        var backupCreated = false
         var committed = false
         try {
             ZipInputStream(input.buffered()).use { zip ->
                 val buffer = ByteArray(BUFFER_SIZE)
                 var entry = zip.nextEntry
                 var entries = 0
+                val seenPaths = mutableSetOf<String>()
                 while (entry != null) {
                     entries++
                     require(entries <= MAX_ENTRIES) { "Archive contains too many entries" }
                     val relative = validateEntryName(entry.name)
+                    require(seenPaths.add(relative)) { "Archive contains a duplicate path" }
                     val output = File(staging, relative)
                     val canonicalOutput = output.canonicalFile
                     val stagingPath = staging.canonicalPath + File.separator
@@ -63,12 +67,28 @@ internal object YtdlpRuntimePayloadExtractor {
                 }
             }
             require(fileCount > 0) { "Archive contains no files" }
-            if (target.exists() && !target.deleteRecursively()) throw IllegalStateException("Unable to replace previous extracted payload")
-            if (!staging.renameTo(target)) throw IllegalStateException("Unable to activate extracted payload directory")
+            // Preserve the last known-good runtime until the new staging tree is fully prepared.
+            if (target.exists()) {
+                if (!target.renameTo(backup)) throw IllegalStateException("Unable to preserve previous extracted payload")
+                backupCreated = true
+            }
+            if (!staging.renameTo(target)) {
+                if (backupCreated && !backup.renameTo(target)) {
+                    throw IllegalStateException("Activation failed and previous payload could not be restored")
+                }
+                backupCreated = false
+                throw IllegalStateException("Unable to activate extracted payload directory")
+            }
             committed = true
+            if (backupCreated) {
+                // A stale backup is safer than deleting the newly activated runtime if cleanup fails.
+                backup.deleteRecursively()
+                backupCreated = false
+            }
             return ExtractionResult(fileCount, expandedBytes, target)
         } finally {
             if (!committed) staging.deleteRecursively()
+            if (!committed && backupCreated && !target.exists()) backup.renameTo(target)
         }
     }
 
