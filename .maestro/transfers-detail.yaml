@@ -34,11 +34,13 @@ name: transfers-detail
 - longPressOn:
     text: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, .*"
     index: 0
-- tapOn: "Download these first"
-- assertVisible: "First"
-# Selection toolbar action: app/torrent/[id].tsx (selectActions), FileListRow.tsx (first-priority chip).
-- pressKey: Back
-# Android Back dismisses the priority modal; then the detail header's explicit Go back control returns to Transfers.
+# The toolbar button's visible title is "First"; the longer phrase is only its accessibilityLabel.
+- tapOn: "First"
+# FileListRow accessibilityLabel exposes the applied priority state.
+- extendedWaitUntil:
+    visible: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, download first"
+    timeout: 30000
+# The selection toolbar may remain open; the detail header Go back control returns to Transfers.
 - tapOn: "Go back|뒤로"
 - extendedWaitUntil:
     visible:
