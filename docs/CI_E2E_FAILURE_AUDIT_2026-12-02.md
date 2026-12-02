@@ -113,3 +113,5 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - components/detail/FileListRow.tsx exposes each file's accessibility label with the priority suffix `download first` after applyPriority succeeds. Updated .maestro/transfers-detail.yaml to tap the visible `First` button and wait for the file row label ending in `download first`. Removed the obsolete modal/back assumption; header Go back returns to Transfers.
 - Next run must confirm the row priority state in its own emulator hierarchy. If it fails, inspect that run's screenshot/hierarchy and engine response before changing selectors again.
 - No product code, protected baseline #702, main or release changed. #1071 remains historical; latest-head acceptance requires full CI success, 18/18 E2E and signed ARM64 APK artifact.
+
+- CI dispatch: the combined flow+audit commit was installed with a Git-data ref update; to ensure a PR synchronize event, this audit was touched through the Contents API. Evaluate only the new run whose head includes the visible First selector and the row-state assertion.
