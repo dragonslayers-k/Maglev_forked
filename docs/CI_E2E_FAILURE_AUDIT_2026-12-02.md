@@ -122,3 +122,5 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Failure screenshot and hierarchy show selection mode active and one file selected. Actual visible Korean priority action is **우선**; its accessibility label is **먼저 다운로드**. The test searched visible English title **First**, absent in this Korean emulator. Previous claim that First was the visible control was incorrect.
 - Corrected selector to bilingual accessible action `먼저 다운로드|Download these first`; retained the post-action row priority assertion. This is a test-selector correction; app behavior was not changed.
 - Verify latest full CI from its own report: 18/18 and signed ARM64 APK artifact required. Baseline #702, main and release remain unchanged.
+
+- CI trigger record: localized selector and #1077 evidence audit are committed together on recovery branch; Contents API update dispatched fresh PR validation.
