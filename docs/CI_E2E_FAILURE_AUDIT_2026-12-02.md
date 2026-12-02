@@ -43,3 +43,12 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Corrected the flows to assert the actual empty-state copy, navigate to Browser settings through the Settings tab, check the visible sort label, filter Seeding via its actual chip label, and test current Subtitles and YouTube extractor settings instead of the removed Assistant row.
 - Updated the static flow contract to reflect the new selectors. These are evidence-based test updates; no product baseline or release was changed.
 - Next acceptance run must verify these fixes from its own E2E report. No user-facing APK is publishable until all flows pass.
+
+
+## Localization / screen-contract audit after #1060
+- User feedback accepted: all Korean/English labels and screen navigation must be reviewed before another long emulator run; one-selector-at-a-time CI iteration is not acceptable.
+- #1060 result: 15/18 passed; failures were browser-blocking (tried to find Settings inside the current-page sheet, which has no such row), transfers-filters (actual sheet title is localized "정렬 기준" / "Sort by"), and settings-screens (actual search-provider setting label is "성인 사이트를 ‘사용 안 함’ 목록에 표시"; old shorter text was not present).
+- Evidence sources: artifact 15555846446, maestro-report.xml and captured screen hierarchies. Confirmed browser sheet items include Close/닫기 and per-site allow/block but no Settings. Confirmed sort hierarchy title and exact search-source label.
+- Corrections committed: 2c59ca2b browser-blocking closes the actual sheet and leaves global ad-block preference verification to settings-screens; 804ba6cb uses bilingual sort sheet title; 3c5c692f uses the actual bilingual search-source label.
+- Contract updated to lock these exact bilingual strings and prevent regression. This is a targeted verified localization audit for the three #1060 failures, not a claim that every product string across the entire app has been exhaustively translated. Before acceptance, review all 18 flow files' bilingual selectors and run the fast static contract first; run full emulator only after the contract is clean.
+- No baseline #702, main, or release changes. Next CI must be judged from the latest branch head and its own E2E artifact.
