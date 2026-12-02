@@ -80,3 +80,5 @@ Run full CI on the latest branch head. Inspect any new failure from its own repo
 - Failed flow 2: `.maestro/transfers-link-download.yaml` could not reach the ready-to-download phase. Actual app UI says `이 링크를 사용할 수 없습니다` and `The site refused this link...`; no Start button exists. The previous Blender fixture is unreliable from CI. Replace it with a small direct MP4 fixture at `https://loremfile.dev/mp4/sample.mp4` (public sample-file host) and re-run the full suite; do not treat this as a product pass until the probe/download flow succeeds.
 - Corrected both test inputs in one atomic branch commit. This is a test-fixture and selector correction only; no app product code, baseline #702, main, or release changes.
 - Acceptance still requires 18/18 and a signed ARM64 APK artifact validated from the passing run.
+
+- CI dispatch note for correction commit c0d8e424ed379ac3253ac18d7dc152e89e4bf901: the Git-data branch ref update did not create a PR synchronize run. Updated this audit file via Contents API to trigger a run against the corrected combined branch head; verify the run SHA is the resulting commit before evaluating.
