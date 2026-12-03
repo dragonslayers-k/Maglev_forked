@@ -45,18 +45,23 @@ internal class YtdlpProcessSupervisor(
         val output = ByteArrayOutputStream(minOf(maxOutputBytes, 16 * 1024))
         val outputLock = Any()
         val truncated = booleanArrayOf(false)
+        val readerFailure = arrayOfNulls<Throwable>(1)
         val reader = Thread({
-            process.inputStream.use { input ->
-                val buffer = ByteArray(8 * 1024)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    synchronized(outputLock) {
-                        val remaining = maxOutputBytes - output.size()
-                        if (remaining > 0) output.write(buffer, 0, minOf(count, remaining))
-                        if (count > remaining) truncated[0] = true
+            try {
+                process.inputStream.use { input ->
+                    val buffer = ByteArray(8 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        synchronized(outputLock) {
+                            val remaining = maxOutputBytes - output.size()
+                            if (remaining > 0) output.write(buffer, 0, minOf(count, remaining))
+                            if (count > remaining) truncated[0] = true
+                        }
                     }
                 }
+            } catch (error: Throwable) {
+                readerFailure[0] = error
             }
         }, "ytdlp-helper-output").apply {
             isDaemon = true
@@ -80,6 +85,7 @@ internal class YtdlpProcessSupervisor(
                 process.inputStream.close()
                 reader.join(gracefulStopMs)
             }
+            readerFailure[0]?.let { throw IllegalStateException("YTDLP_PROCESS_OUTPUT_READ_FAILED", it) }
             return Result(
                 exitCode = process.exitValue(),
                 output = synchronized(outputLock) { output.toString(Charsets.UTF_8.name()) },
