@@ -330,3 +330,14 @@ Current patch:
 - Actual Python/yt-dlp/FFmpeg execution: NOT DONE.
 - YouTube audio/video E2E, captions, MediaSession/PiP, MSE/HLS, Galaxy acceptance: NOT DONE.
 - #1110 APK는 검증 산출물이며 최종 릴리즈가 아니다.
+
+
+## 2026-12-03 — Helper runtime executable smoke verification
+
+- #1113 succeeded at `ee5e2d74a8a58c377ba4306577e3263fa1d7a9c4`; #1114 succeeded at `3ee767c43b6e0947798bc42e09d2e907fd6a93bc`. Both completed JS, contract, Rust, ARM64/x86_64 native build, and APK build jobs. #1114 artifacts: APK `15721621381`, emulator evidence `15721531345`.
+- Added `YtdlpHelperRuntime`: bounded, 10-second process probes for Python `--version` and FFmpeg `-version`; verifies expected executable output and returns sanitized status codes. Added JVM tests for success and unexpected output.
+- Integrated the probes into explicit helper-package preparation. Preparation now reports `pythonExecutionVerified`, `ffmpegExecutionVerified`, `runtimeSmokeTestPassed`, per-package execution status, and a stable error code.
+- `executionReady` intentionally remains false and the active extractor remains `youtubedl-android`: this smoke test validates only the helper executables and linker environment. It does not validate yt-dlp import, stable script/plugin assets, metadata/format extraction, or a real download.
+- Helper APK installation remains explicit; the app does not silently install third-party packages. Exact APK SHA-256 pins are still artifact pins, not signing-certificate identity verification.
+- New commits: `4d6ff9159bd3da53d3c1727d9788d2d8607fce47` (runtime verifier), `76cc13cdad1b4aa60939cb422c6fe0a408374f16` (tests), `64976cbf497250b9fc93f8017ea6130a8b8bcc93` (catalog integration).
+- Next gate: CI Kotlin/build/emulator validation. After green, add the pinned stable yt-dlp Python module and plugin asset packaging, run `import yt_dlp` and metadata/format smoke tests on Android, then connect the helper runtime to the existing download queue with the current extractor retained as fallback.
