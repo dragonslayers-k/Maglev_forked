@@ -58,14 +58,11 @@ internal object YtdlpRuntimePackageCatalog {
                     val marker = File(target, ".maglev-runtime-version")
                     val expected = "${info.versionName.orEmpty()}:${info.versionCode}:${payload.length()}"
                     if (!marker.isFile || marker.readText() != expected || !File(target, "usr").isDirectory) {
-                        val result = payload.inputStream().use { input ->
-                            YtdlpRuntimePayloadExtractor.extract(input, target)
-                        }
+                        val result = YtdlpRuntimePayloadExtractor.extract(payload, target)
                         require(result.files > 0) { "Empty helper payload" }
                         target.walkTopDown().forEach { item ->
-                            if (!item.setReadable(true, true)) throw IllegalStateException("Unable to set runtime read permission")
-                            if (item.isDirectory || item.extension in setOf("so", "bin", "sh")) {
-                                item.setExecutable(true, true)
+                            if (!item.setReadable(true, true)) {
+                                throw IllegalStateException("Unable to set runtime read permission")
                             }
                         }
                         val tempMarker = File(target, ".maglev-runtime-version.tmp")

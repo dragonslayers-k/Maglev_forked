@@ -4,8 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -24,11 +22,29 @@ class YtdlpRuntimePayloadExtractorTest {
         }
     }
 
+    @Test fun acceptsRelativeSymlinkWithinPayload() {
+        assertEquals("usr/lib/libpython.so", YtdlpRuntimePayloadExtractor.validateSymlinkTarget(
+            "usr/bin/python", "../lib/libpython.so"
+        ))
+    }
+
+    @Test fun rejectsAbsoluteAndEscapingSymlinkTargets() {
+        listOf("/system/bin/sh", "../../outside", "../..", "C:/escape", "bin\\escape").forEach { target ->
+            try {
+                YtdlpRuntimePayloadExtractor.validateSymlinkTarget("usr/bin/python", target)
+                throw AssertionError("Expected rejection: " + target)
+            } catch (_: IllegalArgumentException) { /* expected */ }
+        }
+    }
+
     @Test fun extractsFilesUnderDestination() {
         val root = createTempDir(prefix = "ytdlp-payload-test")
         try {
             val destination = File(root, "runtime")
-            val result = YtdlpRuntimePayloadExtractor.extract(zipOf("bin/" to "", "bin/python" to "python-runtime", "certs/ca.pem" to "certificates"), destination)
+            val result = YtdlpRuntimePayloadExtractor.extract(
+                zipOf(root, "bin/" to "", "bin/python" to "python-runtime", "certs/ca.pem" to "certificates"),
+                destination
+            )
             assertEquals(2, result.files)
             assertEquals("python-runtime", File(destination, "bin/python").readText())
             assertEquals("certificates", File(destination, "certs/ca.pem").readText())
@@ -42,8 +58,10 @@ class YtdlpRuntimePayloadExtractorTest {
             val destination = File(root, "runtime")
             destination.mkdirs()
             File(destination, "version.txt").writeText("known-good")
-            try { YtdlpRuntimePayloadExtractor.extract(zipOf("../escape" to "bad"), destination); throw AssertionError("Expected traversal rejection") }
-            catch (_: IllegalArgumentException) { /* expected */ }
+            try {
+                YtdlpRuntimePayloadExtractor.extract(zipOf(root, "../escape" to "bad"), destination)
+                throw AssertionError("Expected traversal rejection")
+            } catch (_: IllegalArgumentException) { /* expected */ }
             assertEquals("known-good", File(destination, "version.txt").readText())
             assertTrue(root.listFiles().orEmpty().none { it.name.startsWith(".runtime.staging-") })
             assertTrue(root.listFiles().orEmpty().none { it.name.startsWith(".runtime.backup-") })
@@ -56,7 +74,7 @@ class YtdlpRuntimePayloadExtractorTest {
             val destination = File(root, "runtime")
             destination.mkdirs()
             File(destination, "old.txt").writeText("old")
-            YtdlpRuntimePayloadExtractor.extract(zipOf("bin/python" to "new"), destination)
+            YtdlpRuntimePayloadExtractor.extract(zipOf(root, "bin/python" to "new"), destination)
             assertFalse(File(destination, "old.txt").exists())
             assertEquals("new", File(destination, "bin/python").readText())
             assertTrue(root.listFiles().orEmpty().none { it.name.startsWith(".runtime.backup-") })
@@ -67,8 +85,10 @@ class YtdlpRuntimePayloadExtractorTest {
         val root = createTempDir(prefix = "ytdlp-payload-test")
         try {
             val destination = File(root, "runtime")
-            try { YtdlpRuntimePayloadExtractor.extract(zipOf("bin" to "file", "bin/python" to "runtime"), destination); throw AssertionError("Expected path collision rejection") }
-            catch (_: IllegalStateException) { /* expected filesystem conflict */ }
+            try {
+                YtdlpRuntimePayloadExtractor.extract(zipOf(root, "bin" to "file", "bin/python" to "runtime"), destination)
+                throw AssertionError("Expected path collision rejection")
+            } catch (_: IllegalStateException) { /* expected filesystem conflict */ }
             assertFalse(destination.exists())
         } finally { root.deleteRecursively() }
     }
@@ -77,19 +97,25 @@ class YtdlpRuntimePayloadExtractorTest {
         val root = createTempDir(prefix = "ytdlp-payload-test")
         try {
             val destination = File(root, "runtime")
-            try { YtdlpRuntimePayloadExtractor.extract(zipOf("../escape" to "nope"), destination); throw AssertionError("Expected traversal rejection") }
-            catch (_: IllegalArgumentException) { /* expected */ }
+            try {
+                YtdlpRuntimePayloadExtractor.extract(zipOf(root, "../escape" to "nope"), destination)
+                throw AssertionError("Expected traversal rejection")
+            } catch (_: IllegalArgumentException) { /* expected */ }
             assertFalse(destination.exists())
             assertTrue(root.listFiles().orEmpty().none { it.name.startsWith(".runtime.staging-") })
             assertFalse(File(root, "escape").exists())
         } finally { root.deleteRecursively() }
     }
 
-    private fun zipOf(vararg entries: Pair<String, String>): ByteArrayInputStream {
-        val bytes = ByteArrayOutputStream()
-        ZipOutputStream(bytes).use { zip -> entries.forEach { (name, content) ->
-            zip.putNextEntry(ZipEntry(name)); zip.write(content.toByteArray()); zip.closeEntry()
-        } }
-        return ByteArrayInputStream(bytes.toByteArray())
+    private fun zipOf(root: File, vararg entries: Pair<String, String>): File {
+        val archive = File(root, "payload-${System.nanoTime()}.zip")
+        ZipOutputStream(archive.outputStream()).use { zip ->
+            entries.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return archive
     }
 }

@@ -152,3 +152,16 @@ Current patch:
 - 이 변경은 서명 지문을 수집하는 감사/진단 단계이며, signer pinning 또는 실행 허용 기능은 아니다.
 - 다음: 공식 YTDLnis helper 배포물의 인증서 지문을 독립된 신뢰 가능한 배포 근거와 대조해 고정한다. 확인 불가능하면 실행을 차단한 채 upstream helper 대신 검증 가능한 자체 패키징 경로를 검토한다.
 - ZIP Unix symlink 처리도 여전히 미완료다. 현재 Java ZipInputStream 추출 결과는 symlink 의미를 보존하지 않으므로 실제 Python/FFmpeg 실행 연결 전 반드시 별도 해결해야 한다.
+
+
+## 2026-12-03 후속 구현 기록 — Unix symlink-aware helper payload extraction
+
+- 기준 HEAD: `c4f8ef39e552582aea4c7efcb8a0bfb7bbbdf469`
+- 최신 CI 확인: #1091 성공 (Contract tests, Rust tests, JS checks, Android ABI plan, arm64-v8a/x86_64 builds, APK build 모두 성공). APK 재사용 job은 조건부 skip.
+- YTDLnis stable `v1.9.1.1`의 `ZipUtils.kt`와 비교해 기존 Maglev extractor가 Unix symlink metadata를 버리고 regular file로 기록하던 차이를 확인.
+- Apache Commons Compress `ZipFile` 기반으로 central-directory Unix mode를 읽고 symlink를 `android.system.Os.symlink`로 복원하도록 변경.
+- symlink target의 절대경로/드라이브/역방향 root escape를 차단하고, ZIP entry traversal·중복·파일/디렉터리 충돌·entry count·expanded size 제한 유지.
+- 일반 파일은 ZIP Unix mode에 실행 비트가 설정된 경우에만 owner execute를 복원. 기존의 `.so/.bin/.sh` 확장자 기반 일괄 실행 권한 부여 제거.
+- helper payload는 파일 단위 read permission만 보장하며, 실제 실행 파일은 YTDLnis와 동일하게 helper APK의 nativeLibraryDir에 있는 `libpython.so` / `libffmpeg.so`를 사용.
+- 추가 테스트: payload 내부 상대 symlink 허용, 절대/탈출 symlink 거부.
+- 이 변경은 ZIP 보존 정확도를 높이는 기반 작업이며, helper signer pinning·실제 Python import·yt-dlp metadata/format 실행·FFmpeg smoke test가 완료된 것은 아님. `executionReady=false` 및 기존 extractor 유지.
