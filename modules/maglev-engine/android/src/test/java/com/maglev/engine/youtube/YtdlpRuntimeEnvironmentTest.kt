@@ -26,6 +26,10 @@ class YtdlpRuntimeEnvironmentTest {
             assertEquals("/system/bin", plan.environment["PATH"]!!.substringAfterLast(":"))
             assertTrue(plan.environment["LD_LIBRARY_PATH"]!!.contains(File(python.payloadRoot, "usr/lib").canonicalPath))
             assertTrue(plan.environment["LD_LIBRARY_PATH"]!!.contains(File(ffmpeg.payloadRoot, "usr/lib").canonicalPath))
+            // The helper APK's nativeLibraryDir contains libpython.so/libffmpeg.so and
+            // sibling DT_NEEDED libraries; both directories must be visible to the linker.
+            assertTrue(plan.environment["LD_LIBRARY_PATH"]!!.contains(python.executable.parentFile!!.canonicalPath))
+            assertTrue(plan.environment["LD_LIBRARY_PATH"]!!.contains(ffmpeg.executable.parentFile!!.canonicalPath))
             assertTrue(plan.jsRuntimeArguments.isEmpty())
         } finally { root.deleteRecursively() }
     }
