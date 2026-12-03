@@ -7,11 +7,8 @@ import android.os.Build
 import java.io.File
 
 /**
- * Read-only inventory of the official YTDLnis helper runtime APKs.
- *
- * This catalog does not claim these packages are active in the current extractor.
- * The current extraction path remains youtubedl-android until RuntimeManager/process
- * integration and runtime self-tests are completed.
+ * Inventory and explicit activation of the official YTDLnis helper APK payloads.
+ * Extraction does not install helper APKs or claim Python/yt-dlp execution is ready.
  */
 internal object YtdlpRuntimePackageCatalog {
     internal data class Spec(
@@ -30,16 +27,62 @@ internal object YtdlpRuntimePackageCatalog {
         Spec("aria2c", "aria2c", "com.deniscerri.ytdl.aria2c", "aria2c", false),
     )
 
-    fun status(context: Context): Map<String, Any?> {
+    internal fun payloadName(spec: Spec): String = "lib${spec.executable}.zip.so"
+    internal fun runtimeRoot(context: Context, spec: Spec): File =
+        File(File(context.noBackupFilesDir, "ytdlnis/downloaded_packages"), spec.id)
+    internal fun requiredSetReady(preparedIds: Set<String>): Boolean =
+        specs.filter { it.requiredForParity }.all { it.id in preparedIds }
+
+    /** Explicit user-triggered extraction from already-installed helper APKs. */
+    @Synchronized
+    fun prepare(context: Context): Map<String, Any?> {
         val app = context.applicationContext
         val packageManager = app.packageManager
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
-        val entries = specs.map { spec ->
+        val results = specs.map { spec ->
             val info = getPackageInfoOrNull(packageManager, spec.packageName)
-            val appInfo = info?.applicationInfo
-            val nativeDir = appInfo?.nativeLibraryDir.orEmpty()
-            val executable = File(nativeDir, "lib${spec.executable}.so")
-            val payload = File(nativeDir, "lib${spec.executable}.zip.so")
+            val nativeDir = info?.applicationInfo?.nativeLibraryDir.orEmpty()
+            val executable = if (nativeDir.isNotEmpty()) File(nativeDir, "lib${spec.executable}.so") else null
+            val payload = if (nativeDir.isNotEmpty()) File(nativeDir, payloadName(spec)) else null
+            val target = runtimeRoot(app, spec)
+            var extracted = false
+            var error: String? = null
+
+            if (info == null) {
+                error = "HELPER_NOT_INSTALLED"
+            } else if (executable?.isFile != true || payload?.isFile != true) {
+                error = "HELPER_PAYLOAD_MISSING"
+            } else {
+                try {
+                    val marker = File(target, ".maglev-runtime-version")
+                    val expected = "${info.versionName.orEmpty()}:${info.versionCode}:${payload.length()}"
+                    if (!marker.isFile || marker.readText() != expected || !File(target, "usr").isDirectory) {
+                        val result = payload.inputStream().use { input ->
+                            YtdlpRuntimePayloadExtractor.extract(input, target)
+                        }
+                        require(result.files > 0) { "Empty helper payload" }
+                        target.walkTopDown().forEach { item ->
+                            if (!item.setReadable(true, true)) throw IllegalStateException("Unable to set runtime read permission")
+                            if (item.isDirectory || item.extension in setOf("so", "bin", "sh")) {
+                                item.setExecutable(true, true)
+                            }
+                        }
+                        val tempMarker = File(target, ".maglev-runtime-version.tmp")
+                        tempMarker.writeText(expected)
+                        if (!tempMarker.renameTo(marker)) {
+                            tempMarker.delete()
+                            throw IllegalStateException("Unable to write runtime version marker")
+                        }
+                    }
+                    extracted = File(target, "usr").isDirectory
+                    if (!extracted) error = "HELPER_LAYOUT_INVALID"
+                } catch (t: Throwable) {
+                    if (t is ThreadDeath) throw t
+                    if (t is VirtualMachineError) throw t
+                    error = "EXTRACTION_FAILED: " + (t.message ?: t.javaClass.simpleName).take(160)
+                }
+            }
+
             linkedMapOf<String, Any?>(
                 "id" to spec.id,
                 "label" to spec.label,
@@ -50,14 +93,66 @@ internal object YtdlpRuntimePackageCatalog {
                 "version" to info?.versionName,
                 "versionCode" to (info?.versionCode ?: 0),
                 "abi" to abi,
-                "executablePresent" to executable.isFile,
-                "payloadPresent" to payload.isFile,
-                "ready" to (info != null && executable.isFile && payload.isFile),
+                "executablePresent" to (executable?.isFile == true),
+                "payloadPresent" to (payload?.isFile == true),
+                "payloadExtracted" to extracted,
+                "ready" to false,
+                "runtimeDirectory" to if (extracted) target.absolutePath else null,
+                "error" to error,
             )
         }
+        val prepared = results.filter { it["payloadExtracted"] == true }.mapNotNull { it["id"] as? String }.toSet()
+        val requiredReady = requiredSetReady(prepared)
         return linkedMapOf(
             "ok" to true,
             "abi" to abi,
+            "preparedPackages" to prepared.toList(),
+            "requiredPackagesPrepared" to requiredReady,
+            "executionReady" to false,
+            "activeExtractor" to "youtubedl-android",
+            "helperPackagesUsed" to false,
+            "message" to if (requiredReady) {
+                "Python 및 FFmpeg payload를 준비했습니다. 실제 Python/yt-dlp 실행 검증은 아직 필요합니다."
+            } else {
+                "필수 YTDLnis 보조 APK(Python, FFmpeg)를 설치한 뒤 다시 준비하세요."
+            },
+            "packages" to results,
+        )
+    }
+
+    fun status(context: Context): Map<String, Any?> {
+        val app = context.applicationContext
+        val packageManager = app.packageManager
+        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+        val entries = specs.map { spec ->
+            val info = getPackageInfoOrNull(packageManager, spec.packageName)
+            val nativeDir = info?.applicationInfo?.nativeLibraryDir.orEmpty()
+            val executable = if (nativeDir.isNotEmpty()) File(nativeDir, "lib${spec.executable}.so") else null
+            val payload = if (nativeDir.isNotEmpty()) File(nativeDir, payloadName(spec)) else null
+            val root = runtimeRoot(app, spec)
+            linkedMapOf<String, Any?>(
+                "id" to spec.id,
+                "label" to spec.label,
+                "packageName" to spec.packageName,
+                "executable" to spec.executable,
+                "requiredForParity" to spec.requiredForParity,
+                "installed" to (info != null),
+                "version" to info?.versionName,
+                "versionCode" to (info?.versionCode ?: 0),
+                "abi" to abi,
+                "executablePresent" to (executable?.isFile == true),
+                "payloadPresent" to (payload?.isFile == true),
+                "payloadExtracted" to File(root, "usr").isDirectory,
+                "runtimeDirectory" to if (File(root, "usr").isDirectory) root.absolutePath else null,
+                "ready" to false,
+            )
+        }
+        val prepared = entries.filter { it["payloadExtracted"] == true }.mapNotNull { it["id"] as? String }.toSet()
+        return linkedMapOf(
+            "ok" to true,
+            "abi" to abi,
+            "requiredPackagesPrepared" to requiredSetReady(prepared),
+            "executionReady" to false,
             "activeExtractor" to "youtubedl-android",
             "helperPackagesUsed" to false,
             "packages" to entries,

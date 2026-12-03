@@ -327,6 +327,13 @@ class MaglevEngineModule : Module() {
             if (c == null) promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "Module is not attached"))
             else io(promise) { YtdlpRuntimePackageCatalog.status(c) }
         }
+        // Explicitly extracts installed YTDLnis helper APK payloads into app-private storage.
+        // This does not install APKs or switch the active extractor; execution self-tests are a separate gate.
+        AsyncFunction("prepareYtDlpRuntimePackages") { promise: Promise ->
+            val c = context
+            if (c == null) promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "Module is not attached"))
+            else io(promise) { YtdlpRuntimePackageCatalog.prepare(c) }
+        }
         AsyncFunction("updateYtDlpRuntime") { channel: String, promise: Promise ->
             val c = context
             if (c == null) promise.resolve(Json.failure("ENGINE_UNAVAILABLE", "Module is not attached"))

@@ -14,6 +14,7 @@ export default function YtDlpRuntimeSettings() {
   const [packageError, setPackageError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<YtDlpUpdateChannel | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +44,27 @@ export default function YtDlpRuntimeSettings() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  const prepareHelpers = useCallback(async () => {
+    if (preparing) return;
+    setPreparing(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const result = await maglevEngine.prepareYtDlpRuntimePackages();
+      if (!result.ok) {
+        setError(result.message || 'YTDLnis 보조 런타임 준비에 실패했습니다.');
+      } else {
+        setMessage(result.message || '설치된 보조 런타임 페이로드 준비를 완료했습니다.');
+        setRuntimePackages(result);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'YTDLnis 보조 런타임 준비에 실패했습니다.');
+    } finally {
+      setPreparing(false);
+      await refresh();
+    }
+  }, [preparing, refresh]);
 
   const update = useCallback(async (channel: YtDlpUpdateChannel) => {
     if (updating) return;
@@ -84,7 +106,7 @@ export default function YtDlpRuntimeSettings() {
             key={item.id}
             title={item.label}
             subtitle={item.installed
-              ? `${item.version || '버전 미확인'} · ${item.ready ? '라이브러리 확인' : '실행 파일/페이로드 누락'}`
+              ? `${item.version || '버전 미확인'} · ${item.payloadExtracted ? '앱 내부 페이로드 준비됨' : item.payloadPresent ? '추출 대기' : '페이로드 누락'}`
               : '보조 패키지 APK 설치 안 됨'}
           />
         ))}
@@ -94,8 +116,16 @@ export default function YtDlpRuntimeSettings() {
       <Caption>
         현재 ABI: {runtimePackages?.abi || '확인 중'} · 현재 추출기: {runtimePackages?.activeExtractor || '확인 중'}
       </Caption>
+      <Button
+        label={preparing ? '보조 런타임 준비 중…' : '설치된 YTDLnis 런타임 준비'}
+        variant="primary"
+        loading={preparing}
+        disabled={loading || updating !== null || preparing}
+        onPress={() => void prepareHelpers()}
+        fullWidth
+      />
       <Caption tone="warning">
-        패키지 목록은 설치 상태 진단용이며, 아직 YTDLnis helper 패키지를 설치/업데이트하거나 현재 추출기에 연결하지 않습니다.
+        이 작업은 이미 설치된 공식 helper APK의 Python·FFmpeg 등 페이로드를 앱 내부 저장소로 안전하게 추출합니다. helper APK 설치/업데이트는 하지 않으며, 실제 Python·yt-dlp 실행 검증 전까지 다운로드 엔진은 기존 추출기를 계속 사용합니다.
       </Caption>
       <SectionHeader title="업데이트 채널" />
       <Card>
@@ -119,7 +149,7 @@ export default function YtDlpRuntimeSettings() {
         앱과 모든 원천 런타임은 Stable 정식 릴리즈만 채택합니다. Nightly·Beta·Master·Preview는 설치하거나 자동 업데이트하지 않습니다.
       </Caption>
       <Caption>
-        현재 단계에서는 Python·FFmpeg·Node.js·Deno helper 패키지별 업데이트는 아직 별도 관리되지 않습니다. 해당 패키지 관리자는 후속 이식 대상입니다.
+        필수 Python·FFmpeg 페이로드 준비 여부: {runtimePackages?.requiredPackagesPrepared ? '준비됨' : '미준비'} · 실제 실행 검증: {runtimePackages?.executionReady ? '통과' : '미실시'}
       </Caption>
     </SettingsPage>
   );

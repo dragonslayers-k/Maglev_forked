@@ -770,6 +770,8 @@ export interface YtDlpRuntimeStatus {
 
 export interface YtDlpRuntimePackages {
   abi: string;
+  requiredPackagesPrepared?: boolean;
+  executionReady?: boolean;
   activeExtractor: string;
   helperPackagesUsed: boolean;
   packages: Array<{
@@ -785,6 +787,9 @@ export interface YtDlpRuntimePackages {
     executablePresent: boolean;
     payloadPresent: boolean;
     ready: boolean;
+    payloadExtracted?: boolean;
+    runtimeDirectory?: string | null;
+    error?: string | null;
   }>;
 }
 
@@ -958,6 +963,8 @@ export interface MaglevEngineApi {
   getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>>;
   /** Read-only inventory of official YTDLnis helper APK packages for the current ABI. */
   getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>>;
+  /** Explicitly extracts already-installed official YTDLnis helper APK payloads into app-private storage. */
+  prepareYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages & { preparedPackages: string[]; requiredPackagesPrepared: boolean; executionReady: boolean; message: string }>>;
   /** Updates yt-dlp independently of the Maglev APK. */
   updateYtDlpRuntime(channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>>;
 

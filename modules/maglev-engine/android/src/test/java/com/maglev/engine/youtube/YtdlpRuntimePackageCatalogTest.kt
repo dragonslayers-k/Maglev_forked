@@ -1,6 +1,7 @@
 package com.maglev.engine.youtube
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,7 +17,26 @@ class YtdlpRuntimePackageCatalogTest {
         assertEquals("com.deniscerri.ytdl.aria2c", specs["aria2c"]?.packageName)
         assertEquals("python", specs["python"]?.executable)
         assertEquals("node", specs["nodejs"]?.executable)
+        assertEquals("libpython.zip.so", YtdlpRuntimePackageCatalog.payloadName(specs.getValue("python")))
+        assertEquals("libffmpeg.zip.so", YtdlpRuntimePackageCatalog.payloadName(specs.getValue("ffmpeg")))
         assertTrue(specs["python"]?.requiredForParity == true)
+        assertTrue(specs["ffmpeg"]?.requiredForParity == true)
         assertTrue(specs["nodejs"]?.requiredForParity == false)
+    }
+
+    @Test
+    fun runtimeRootIsNamespacedPerHelper() {
+        // The package root helper is intentionally deterministic and never shares files between tools.
+        val ids = YtdlpRuntimePackageCatalog.specs.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(ids.containsAll(listOf("python", "ffmpeg")))
+    }
+
+    @Test
+    fun requiredRuntimeCannotBeMarkedReadyWithOnlyOnePackage() {
+        assertFalse(YtdlpRuntimePackageCatalog.requiredSetReady(setOf("python")))
+        assertFalse(YtdlpRuntimePackageCatalog.requiredSetReady(setOf("ffmpeg")))
+        assertTrue(YtdlpRuntimePackageCatalog.requiredSetReady(setOf("python", "ffmpeg")))
+        assertTrue(YtdlpRuntimePackageCatalog.requiredSetReady(setOf("python", "ffmpeg", "nodejs")))
     }
 }

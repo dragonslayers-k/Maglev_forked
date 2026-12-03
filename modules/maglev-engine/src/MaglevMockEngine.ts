@@ -869,6 +869,10 @@ export class MaglevMockEngine implements MaglevEngineApi {
   public getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>> {
     return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'YTDLnis helper package inventory is available on Android only.' });
   }
+  public prepareYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages & { preparedPackages: string[]; requiredPackagesPrepared: boolean; executionReady: boolean; message: string }>> {
+    return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'YTDLnis helper runtime preparation is available only on Android.' });
+  }
+
   public updateYtDlpRuntime(_channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>> {
     return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'yt-dlp runtime updates are available on Android only.' });
   }

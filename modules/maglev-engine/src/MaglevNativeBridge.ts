@@ -183,7 +183,7 @@ const USER_ACTION_METHODS: readonly string[] = [
   'runFeedCheckNow',
 ];
 export const READ_METHODS: readonly string[] = [
-  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'getYtDlpRuntime', 'getYtDlpRuntimePackages', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
+  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'getYtDlpRuntime', 'getYtDlpRuntimePackages', 'prepareYtDlpRuntimePackages', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
   'shareExportedTorrent', 'getFreeSpace', 'applyConfig', 'getEffectiveConfig', 'exportDebugLog', 'shareDebugLog', 'getPieceBitfield', 'streamUrl',
   'version', 'pickDownloadFolder', 'pickFolder', 'getPlaybackSupport', 'getStorageStatus', 'openFile', 'shareFile',
   'openFolder', 'openDownloadFolder', 'openDownload', 'shareDownload', 'getActiveBlocks', 'getNetworkState',
@@ -687,6 +687,10 @@ export class MaglevEngineBridge implements MaglevEngineApi {
   }
   public getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>> {
     return this.route('getYtDlpRuntimePackages');
+  }
+
+  public prepareYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages & { preparedPackages: string[]; requiredPackagesPrepared: boolean; executionReady: boolean; message: string }>> {
+    return this.route('prepareYtDlpRuntimePackages');
   }
   public updateYtDlpRuntime(channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>> {
     return this.route('updateYtDlpRuntime', channel);
