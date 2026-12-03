@@ -111,3 +111,34 @@ Current patch:
 - Python/FFmpeg 프로세스 실행 self-test, yt-dlp Python 모듈 공급/호출, FFmpeg 실행 검증은 아직 미구현.
 - 기존 다운로드 엔진은 계속 `youtubedl-android`; `executionReady=false`, `helperPackagesUsed=false`. 추출만 된 payload를 작동하는 런타임으로 오인하거나 기존 YouTube 경로를 전환하지 않는다.
 - YTDLnis 원본은 Python/FFmpeg/Node/Deno/aria2 패키지 위치·환경변수·프로세스 생명주기를 `RuntimeManager`에서 함께 관리한다. 다음 단계는 해당 환경 초기화 및 실행 smoke test를 포팅하고, Python에 yt-dlp 모듈을 공급한 뒤 metadata/format extraction을 실제 실행해 기존 EngineHost queue에 연결하는 것.
+
+
+---
+
+## 2026-12-03 구현 진행 기록 — helper 프로세스 환경 계획기
+
+- 기준 HEAD: `5849c0316c67626ac999813300e11c9529faadff`
+- 구현: `YtdlpRuntimeEnvironment.kt`
+- 테스트: `YtdlpRuntimeEnvironmentTest.kt`
+- 원천 참조: YTDLnis stable `v1.9.1.1`, `RuntimeManager.kt` 및 `PackageBase.kt`
+
+### 반영 내용
+1. YTDLnis의 Python/FFmpeg/Node/Deno 런타임 환경 구성을 Maglev의 독립적인 계획기로 분리.
+2. Python 실행 파일, FFmpeg 실행 파일, payload의 `usr` 디렉터리와 경로를 실행 전 검증.
+3. `LD_LIBRARY_PATH`, `PATH`, `PYTHONHOME`, `HOME`, `TMPDIR`, Python CA 파일, Node OpenSSL 설정을 준비.
+4. Node/Deno/QuickJS가 있을 때 yt-dlp에 전달할 JS runtime 옵션을 구성.
+5. 실행 커맨드 prefix와 FFmpeg 경로를 typed 결과로 반환해 향후 기존 EngineHost 경로에 연결할 수 있게 분리.
+6. 기본 환경, 선택적 JS runtime/TLS 파일, 실행 불가능 helper 거부 테스트 추가.
+
+### 안전 게이트와 미완료
+- 이 변경은 프로세스 실행을 시작하지 않는다.
+- helper APK 서명 인증서 pinning과 ZIP Unix symlink 보존/검증이 해결되기 전에는 외부 helper 코드를 실행하지 않는다.
+- yt-dlp Python 모듈/플러그인 자산 공급, 실제 Python import/metadata/format smoke test, FFmpeg 실행 테스트는 여전히 미완료.
+- 기존 `youtubedl-android` 경로와 EngineHost queue는 변경하지 않았다.
+- CI는 새 Kotlin 테스트와 Android 빌드를 통해 검증해야 한다. 통과하더라도 실제 YouTube 다운로드 기능 완료로 간주하지 않는다.
+
+### 다음 구현 순서
+1. 공식 helper APK signer fingerprint를 검증 가능한 배포 근거로 고정하고, 설치 APK signer를 검사.
+2. ZIP symlink/권한/ABI 검증을 보완한 뒤 위 환경 계획기를 실제 프로세스 supervisor에 연결.
+3. stable yt-dlp Python entrypoint와 plugin assets를 고정 공급하고 JSONL metadata/format 결과를 typed DTO로 변환.
+4. 실제 실행 smoke test를 통과한 뒤에만 YouTube metadata/format 요청을 기존 EngineHost 단일 queue에 연결.
