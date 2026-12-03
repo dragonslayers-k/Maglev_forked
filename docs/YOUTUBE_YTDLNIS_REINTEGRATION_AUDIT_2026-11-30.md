@@ -181,3 +181,19 @@ Current patch:
 - `zstd-jni` 또는 ASM을 앱에 불필요하게 추가해 APK 용량과 네이티브 ABI 리스크를 키우지 않음.
 - 별도 로그 경고 `libpython.zip.so`는 helper APK의 ZIP payload가 .so 이름으로 nativeLibraryDir에 배치된 파일이 ELF가 아니라 strip할 수 없다는 경고이며, #1092의 직접 실패 원인은 아님.
 - 다음 실행에서는 R8 통과 여부를 먼저 확인하고, 이후 Kotlin unit tests와 emulator E2E까지 도달해야 함. 성공하더라도 helper runtime execution 완료로 간주하지 않음.
+
+## 2026-12-03 CI 실패 원인 및 테스트 픽스 — #1093
+
+- 실행: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47041630877
+- 기준 SHA: `07f3397bc34d1f168438e4fd159a082d38d50af0`
+- JS checks, Contract tests, Rust tests, Android ABI plan, arm64-v8a/x86_64 네이티브 빌드 및 APK assemble/sign/versionCode 검증은 성공.
+- 실패 job: Build APK → `:maglev-engine:testDebugUnitTest`.
+- 실패 테스트:
+  1. `rejectsFileDirectoryPathCollisions`: extractor의 경로 충돌 검증은 `require` 기반 `IllegalArgumentException`을 던지는데 테스트가 `IllegalStateException`만 기대해 테스트가 잘못 실패.
+  2. `rejectsAbsoluteAndEscapingSymlinkTargets`: `usr/bin/python` 기준 `../../outside`는 payload root 바깥이 아니라 payload root 내부의 `outside`를 가리키는 유효 상대 경로. 테스트 fixture가 실제 탈출 경로가 아니었음.
+- 수정 커밋:
+  - `6573d4d9540190129784c11443f96b5532006c7a`: 충돌 테스트가 실제 검증 예외 타입을 기대하도록 수정.
+  - `3982803c6a46ec591251434e15ebda5747f54119`: symlink 탈출 fixture를 `../../../outside`로 수정해 root escape를 실제 검증.
+- 구현 코드 자체의 충돌/심볼릭 링크 검증을 약화하지 않고 테스트의 기대값과 fixture만 바로잡음.
+- #1093은 실패 상태이며, 두 수정 커밋의 새 Actions 결과는 별도 확인 전까지 미검증. 에뮬레이터 E2E 및 사용자용 APK 업로드도 실행되지 않았음.
+- 다음 단계: 수정 SHA에서 Kotlin 테스트 통과 여부를 확인하고, 통과 후에만 emulator E2E 실행 여부를 판단. 이어서 helper APK의 공식 서명 신뢰 근거를 확보하기 전까지 외부 helper 실행은 차단 상태를 유지한다.
