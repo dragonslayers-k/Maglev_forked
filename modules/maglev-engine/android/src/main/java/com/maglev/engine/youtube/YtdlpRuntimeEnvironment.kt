@@ -39,14 +39,19 @@ internal object YtdlpRuntimeEnvironment {
         listOfNotNull(node, deno, quickJs).forEach(::validatePackage)
 
         val locations = listOfNotNull(python, ffmpeg, node, deno, quickJs)
+        val binaryPaths = locations.map { location ->
+            canonical(location.executable.parentFile
+                ?: throw IllegalArgumentException("Helper executable has no parent directory"))
+        }.distinct()
         val libraryPaths = locations.map { location ->
             val usrLib = File(location.payloadRoot, "usr/lib")
             canonical(if (usrLib.isDirectory) usrLib else location.payloadRoot)
         }.distinct().toMutableList()
+        // The executable and its sibling native libraries live in the helper APK's
+        // nativeLibraryDir. Omitting these directories breaks dynamic linking even when
+        // the extracted usr/lib payload is present and valid.
+        libraryPaths += binaryPaths
         libraryPaths += canonical(appNativeLibraryDir)
-
-        val binaryPaths = locations.map { canonical(it.executable.parentFile
-            ?: throw IllegalArgumentException("Helper executable has no parent directory")) }.distinct()
         val fallbackPath = systemPath?.takeIf { it.isNotBlank() } ?: "/system/bin:/system/xbin"
         val pythonHome = canonical(File(python.payloadRoot, "usr"))
         val pythonCert = File(pythonHome, "etc/tls/cert.pem").takeIf { it.isFile }
