@@ -88,7 +88,7 @@ class YtdlpRuntimePayloadExtractorTest {
             try {
                 YtdlpRuntimePayloadExtractor.extract(zipOf(root, "bin" to "file", "bin/python" to "runtime"), destination)
                 throw AssertionError("Expected path collision rejection")
-            } catch (_: IllegalStateException) { /* expected filesystem conflict */ }
+            } catch (_: IllegalArgumentException) { /* expected validated path conflict */ }
             assertFalse(destination.exists())
         } finally { root.deleteRecursively() }
     }
