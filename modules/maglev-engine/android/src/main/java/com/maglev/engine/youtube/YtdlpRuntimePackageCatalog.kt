@@ -5,6 +5,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * Inventory and explicit activation of the official YTDLnis helper APK payloads.
@@ -92,6 +93,8 @@ internal object YtdlpRuntimePackageCatalog {
                 "installed" to (info != null),
                 "version" to info?.versionName,
                 "versionCode" to (info?.versionCode ?: 0),
+                "signerSha256" to info?.let(::signerFingerprints).orEmpty(),
+                "signerIdentityVerified" to false,
                 "abi" to abi,
                 "executablePresent" to (executable?.isFile == true),
                 "payloadPresent" to (payload?.isFile == true),
@@ -157,6 +160,18 @@ internal object YtdlpRuntimePackageCatalog {
             "helperPackagesUsed" to false,
             "packages" to entries,
         )
+    }
+
+    private fun signerFingerprints(info: PackageInfo): List<String> {
+        val certificates = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners?.map { it.toByteArray() }.orEmpty()
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures?.map { it.toByteArray() }.orEmpty()
+        }
+        return certificates.map { bytes ->
+            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        }.distinct().sorted()
     }
 
     private fun getPackageInfoOrNull(packageManager: PackageManager, packageName: String): PackageInfo? =

@@ -142,3 +142,13 @@ Current patch:
 2. ZIP symlink/권한/ABI 검증을 보완한 뒤 위 환경 계획기를 실제 프로세스 supervisor에 연결.
 3. stable yt-dlp Python entrypoint와 plugin assets를 고정 공급하고 JSONL metadata/format 결과를 typed DTO로 변환.
 4. 실제 실행 smoke test를 통과한 뒤에만 YouTube metadata/format 요청을 기존 EngineHost 단일 queue에 연결.
+
+
+## 2026-12-03 후속 구현 기록 — helper APK 서명 지문 인벤토리
+
+- #1090: 전체 성공. JS/계약/Rust 검사, Android arm64-v8a 및 x86_64 빌드, APK 빌드 성공. 실행: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47029446261
+- 후속 코드: `YtdlpRuntimePackageCatalog`에서 Android PackageInfo의 현재 APK signer 인증서 SHA-256 지문을 읽어 helper 패키지별 상태 결과에 포함하도록 추가.
+- 보안 상태는 명시적으로 `signerIdentityVerified=false`로 반환한다. 공식 배포처에서 확인된 신뢰 지문을 고정하지 않은 상태에서 패키지 ID/설치 여부만으로 helper 코드를 실행하지 않도록 하기 위함이다.
+- 이 변경은 서명 지문을 수집하는 감사/진단 단계이며, signer pinning 또는 실행 허용 기능은 아니다.
+- 다음: 공식 YTDLnis helper 배포물의 인증서 지문을 독립된 신뢰 가능한 배포 근거와 대조해 고정한다. 확인 불가능하면 실행을 차단한 채 upstream helper 대신 검증 가능한 자체 패키징 경로를 검토한다.
+- ZIP Unix symlink 처리도 여전히 미완료다. 현재 Java ZipInputStream 추출 결과는 symlink 의미를 보존하지 않으므로 실제 Python/FFmpeg 실행 연결 전 반드시 별도 해결해야 한다.
