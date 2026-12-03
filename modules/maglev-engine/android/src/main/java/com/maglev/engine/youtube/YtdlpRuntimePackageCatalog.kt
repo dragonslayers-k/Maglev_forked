@@ -127,9 +127,11 @@ internal object YtdlpRuntimePackageCatalog {
             val ffmpegSpec = specs.first { it.id == "ffmpeg" }
             val pythonInfo = getPackageInfoOrNull(packageManager, pythonSpec.packageName)
             val ffmpegInfo = getPackageInfoOrNull(packageManager, ffmpegSpec.packageName)
-            if (pythonInfo != null && ffmpegInfo != null) {
-                val pythonExecutable = File(pythonInfo.applicationInfo.nativeLibraryDir, "libpython.so")
-                val ffmpegExecutable = File(ffmpegInfo.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+            val pythonNativeDir = pythonInfo?.applicationInfo?.nativeLibraryDir
+            val ffmpegNativeDir = ffmpegInfo?.applicationInfo?.nativeLibraryDir
+            if (!pythonNativeDir.isNullOrBlank() && !ffmpegNativeDir.isNullOrBlank()) {
+                val pythonExecutable = File(pythonNativeDir, "libpython.so")
+                val ffmpegExecutable = File(ffmpegNativeDir, "libffmpeg.so")
                 val pythonLocation = YtdlpRuntimeEnvironment.PackageLocation(
                     "python", pythonExecutable, runtimeRoot(app, pythonSpec),
                 )
