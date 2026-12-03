@@ -288,3 +288,11 @@ Current patch:
 - 실제 YouTube audio/video E2E: 미완료.
 - 자막, MediaSession/PiP, MSE/Blob/HLS capture, Galaxy 실기기 acceptance: 미완료.
 - #1108 APK는 CI 산출물이며 최종본/실기기 승인본이 아니다.
+
+## 2026-12-03 upstream helper 배포 경로 재확인
+- YTDLnis README가 공식 패키지 저장소로 연결하는 `deniscerri/ytdlnis-packages`를 확인했다.
+- 해당 저장소 README는 helper APK가 실행 바이너리(`lib<tool>.so`)와 압축 payload(`lib<tool>.zip.so`)를 `jniLibs`에 넣는 shell app이며, 앱이 helper APK의 nativeLibraryDir에서 두 파일을 읽고 payload를 앱 내부로 풀어 실행하는 구조라고 설명한다.
+- 확인된 정식 package release: Python `3.14.8` (2026-11-07), FFmpeg `9.0.2` (2026-11-23), Node.js `26.12.1` (2026-10-30). Python 저장소 HEAD의 `3.14.10` bump commit(2026-12-01)은 release 목록에서 정식 tag/asset으로 확인되지 않아 stable package로 채택하지 않는다.
+- 이 정보로 공식 helper 배포 출처와 package version 후보는 확인했지만, GitHub release metadata의 SHA-256은 APK 파일 해시일 뿐 APK signing certificate fingerprint가 아니다.
+- helper APK 바이너리의 signer를 직접 검증할 수 있는 근거는 아직 확보하지 못했다. YTDLnis main APK README에 게시된 signer 지문을 helper APK 지문으로 대체하지 않는다. 실제 helper APK를 받아 `apksigner verify --print-certs`로 signer를 확인하고, helper package마다 동일한 공식 signer인지 검증한 뒤 pinning 값을 확정해야 한다.
+- 따라서 `signerIdentityVerified=false`, `executionReady=false`, `helperPackagesUsed=false` 유지. helper process execution 및 기존 extractor 교체는 보류한다.
