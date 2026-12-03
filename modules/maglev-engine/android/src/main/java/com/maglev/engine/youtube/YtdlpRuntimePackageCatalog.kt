@@ -46,19 +46,30 @@ internal object YtdlpRuntimePackageCatalog {
             val executable = if (nativeDir.isNotEmpty()) File(nativeDir, "lib${spec.executable}.so") else null
             val payload = if (nativeDir.isNotEmpty()) File(nativeDir, payloadName(spec)) else null
             val target = runtimeRoot(app, spec)
+            val sourceApk = info?.applicationInfo?.sourceDir?.let(::File)
+            val sourceApkSha256 = sourceApk?.takeIf { it.isFile }?.let {
+                runCatching { YtdlpRuntimePayloadFingerprint.sha256(it) }.getOrNull()
+            }
+            val trustedArtifact = YtdlpRuntimeArtifactTrust.isTrusted(
+                packageName = spec.packageName,
+                abi = abi,
+                sha256 = sourceApkSha256,
+            )
             var extracted = false
             var payloadSha256: String? = null
             var error: String? = null
 
             if (info == null) {
                 error = "HELPER_NOT_INSTALLED"
+            } else if (!trustedArtifact) {
+                error = "HELPER_APK_NOT_TRUSTED"
             } else if (executable?.isFile != true || payload?.isFile != true) {
                 error = "HELPER_PAYLOAD_MISSING"
             } else {
                 try {
                     val marker = File(target, ".maglev-runtime-version")
                     payloadSha256 = YtdlpRuntimePayloadFingerprint.sha256(payload)
-                    val expected = "${info.versionName.orEmpty()}:${info.versionCode}:$payloadSha256"
+                    val expected = "${info.versionName.orEmpty()}:${info.versionCode}:$sourceApkSha256:$payloadSha256"
                     if (!marker.isFile || marker.readText() != expected || !File(target, "usr").isDirectory) {
                         val result = YtdlpRuntimePayloadExtractor.extract(payload, target)
                         require(result.files > 0) { "Empty helper payload" }
@@ -94,6 +105,8 @@ internal object YtdlpRuntimePackageCatalog {
                 "versionCode" to (info?.versionCode ?: 0),
                 "signerSha256" to info?.let(::signerFingerprints).orEmpty(),
                 "signerIdentityVerified" to false,
+                "sourceApkSha256" to sourceApkSha256,
+                "trustedArtifactVerified" to trustedArtifact,
                 "abi" to abi,
                 "executablePresent" to (executable?.isFile == true),
                 "payloadPresent" to (payload?.isFile == true),
@@ -104,7 +117,9 @@ internal object YtdlpRuntimePackageCatalog {
                 "error" to error,
             )
         }
-        val prepared = results.filter { it["payloadExtracted"] == true }.mapNotNull { it["id"] as? String }.toSet()
+        val prepared = results.filter {
+            it["payloadExtracted"] == true && it["trustedArtifactVerified"] == true
+        }.mapNotNull { it["id"] as? String }.toSet()
         val requiredReady = requiredSetReady(prepared)
         return linkedMapOf(
             "ok" to true,
@@ -134,10 +149,25 @@ internal object YtdlpRuntimePackageCatalog {
             val payload = if (nativeDir.isNotEmpty()) File(nativeDir, payloadName(spec)) else null
             val root = runtimeRoot(app, spec)
             val marker = File(root, ".maglev-runtime-version")
+            val sourceApk = info?.applicationInfo?.sourceDir?.let(::File)
+            val sourceApkSha256 = sourceApk?.takeIf { it.isFile }?.let {
+                runCatching { YtdlpRuntimePayloadFingerprint.sha256(it) }.getOrNull()
+            }
+            val trustedArtifact = YtdlpRuntimeArtifactTrust.isTrusted(
+                packageName = spec.packageName,
+                abi = abi,
+                sha256 = sourceApkSha256,
+            )
             val payloadSha256 = runCatching {
                 marker.takeIf { it.isFile }?.readText()?.substringAfterLast(':')
                     ?.takeIf { it.matches(Regex("[a-f0-9]{64}")) }
             }.getOrNull()
+            val expectedMarker = if (info != null && sourceApkSha256 != null && payloadSha256 != null) {
+                "${info.versionName.orEmpty()}:${info.versionCode}:$sourceApkSha256:$payloadSha256"
+            } else null
+            val extracted = trustedArtifact && expectedMarker != null &&
+                runCatching { marker.readText() == expectedMarker }.getOrDefault(false) &&
+                File(root, "usr").isDirectory
             linkedMapOf<String, Any?>(
                 "id" to spec.id,
                 "label" to spec.label,
@@ -153,12 +183,16 @@ internal object YtdlpRuntimePackageCatalog {
                 "payloadSha256" to payloadSha256,
                 "signerSha256" to info?.let(::signerFingerprints).orEmpty(),
                 "signerIdentityVerified" to false,
-                "payloadExtracted" to File(root, "usr").isDirectory,
-                "runtimeDirectory" to if (File(root, "usr").isDirectory) root.absolutePath else null,
+                "sourceApkSha256" to sourceApkSha256,
+                "trustedArtifactVerified" to trustedArtifact,
+                "payloadExtracted" to extracted,
+                "runtimeDirectory" to if (extracted) root.absolutePath else null,
                 "ready" to false,
             )
         }
-        val prepared = entries.filter { it["payloadExtracted"] == true }.mapNotNull { it["id"] as? String }.toSet()
+        val prepared = entries.filter {
+            it["payloadExtracted"] == true && it["trustedArtifactVerified"] == true
+        }.mapNotNull { it["id"] as? String }.toSet()
         return linkedMapOf(
             "ok" to true,
             "abi" to abi,
