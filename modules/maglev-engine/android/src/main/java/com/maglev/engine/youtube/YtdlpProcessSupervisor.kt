@@ -65,7 +65,7 @@ internal class YtdlpProcessSupervisor(
 
         try {
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
-            while (!process.waitFor(pollIntervalMs, TimeUnit.MILLISECONDS)) {
+            while (!waitForExit(process, pollIntervalMs)) {
                 if (isCancelled()) {
                     stopProcessTree(process)
                     throw IllegalStateException("YTDLP_PROCESS_CANCELLED")
@@ -91,7 +91,7 @@ internal class YtdlpProcessSupervisor(
             Thread.currentThread().interrupt()
             throw IllegalStateException("YTDLP_PROCESS_INTERRUPTED", error)
         } finally {
-            if (process.isAlive) stopProcessTree(process)
+            if (isAlive(process)) stopProcessTree(process)
         }
     }
 
@@ -102,13 +102,33 @@ internal class YtdlpProcessSupervisor(
                 runCatching { AndroidProcess.killProcess(pid) }
             }
         }
-        if (process.isAlive) {
+        if (isAlive(process)) {
+            processPid(process)?.let { pid -> runCatching { AndroidProcess.killProcess(pid) } }
             process.destroy()
-            if (!runCatching { process.waitFor(gracefulStopMs, TimeUnit.MILLISECONDS) }.getOrDefault(false)) {
-                process.destroyForcibly()
-                runCatching { process.waitFor(gracefulStopMs, TimeUnit.MILLISECONDS) }
+            waitForExit(process, gracefulStopMs)
+        }
+    }
+
+    /** Avoid API-26-only Process.waitFor(timeout, unit); the app supports API 24+. */
+    private fun waitForExit(process: Process, timeoutMs: Long): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        while (true) {
+            if (!isAlive(process)) return true
+            if (System.nanoTime() >= deadline) return !isAlive(process)
+            try {
+                Thread.sleep(minOf(pollIntervalMs, 25L))
+            } catch (interrupted: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return false
             }
         }
+    }
+
+    private fun isAlive(process: Process): Boolean = try {
+        process.exitValue()
+        false
+    } catch (_: IllegalThreadStateException) {
+        true
     }
 
     private fun processPid(process: Process): Int? =
