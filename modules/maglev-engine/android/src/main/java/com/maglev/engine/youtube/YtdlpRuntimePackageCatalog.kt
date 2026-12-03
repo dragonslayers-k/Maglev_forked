@@ -47,6 +47,7 @@ internal object YtdlpRuntimePackageCatalog {
             val payload = if (nativeDir.isNotEmpty()) File(nativeDir, payloadName(spec)) else null
             val target = runtimeRoot(app, spec)
             var extracted = false
+            var payloadSha256: String? = null
             var error: String? = null
 
             if (info == null) {
@@ -56,7 +57,7 @@ internal object YtdlpRuntimePackageCatalog {
             } else {
                 try {
                     val marker = File(target, ".maglev-runtime-version")
-                    val payloadSha256 = YtdlpRuntimePayloadFingerprint.sha256(payload)
+                    payloadSha256 = YtdlpRuntimePayloadFingerprint.sha256(payload)
                     val expected = "${info.versionName.orEmpty()}:${info.versionCode}:$payloadSha256"
                     if (!marker.isFile || marker.readText() != expected || !File(target, "usr").isDirectory) {
                         val result = YtdlpRuntimePayloadExtractor.extract(payload, target)
@@ -96,7 +97,7 @@ internal object YtdlpRuntimePackageCatalog {
                 "abi" to abi,
                 "executablePresent" to (executable?.isFile == true),
                 "payloadPresent" to (payload?.isFile == true),
-                "payloadSha256" to payload?.takeIf { it.isFile }?.let(YtdlpRuntimePayloadFingerprint::sha256),
+                "payloadSha256" to payloadSha256,
                 "payloadExtracted" to extracted,
                 "ready" to false,
                 "runtimeDirectory" to if (extracted) target.absolutePath else null,
@@ -132,6 +133,11 @@ internal object YtdlpRuntimePackageCatalog {
             val executable = if (nativeDir.isNotEmpty()) File(nativeDir, "lib${spec.executable}.so") else null
             val payload = if (nativeDir.isNotEmpty()) File(nativeDir, payloadName(spec)) else null
             val root = runtimeRoot(app, spec)
+            val marker = File(root, ".maglev-runtime-version")
+            val payloadSha256 = runCatching {
+                marker.takeIf { it.isFile }?.readText()?.substringAfterLast(':')
+                    ?.takeIf { it.matches(Regex("[a-f0-9]{64}")) }
+            }.getOrNull()
             linkedMapOf<String, Any?>(
                 "id" to spec.id,
                 "label" to spec.label,
@@ -144,7 +150,7 @@ internal object YtdlpRuntimePackageCatalog {
                 "abi" to abi,
                 "executablePresent" to (executable?.isFile == true),
                 "payloadPresent" to (payload?.isFile == true),
-                "payloadSha256" to payload?.takeIf { it.isFile }?.let(YtdlpRuntimePayloadFingerprint::sha256),
+                "payloadSha256" to payloadSha256,
                 "signerSha256" to info?.let(::signerFingerprints).orEmpty(),
                 "signerIdentityVerified" to false,
                 "payloadExtracted" to File(root, "usr").isDirectory,
