@@ -17,7 +17,7 @@ assert.ok(module.includes('AsyncFunction("getYtDlpRuntimePackages")'), 'native m
 assert.ok(types.includes('getYtDlpRuntimePackages()') && types.includes('YtDlpRuntimePackages'), 'typed API must expose package inventory');
 assert.ok(bridge.includes("this.route('getYtDlpRuntimePackages')") && bridge.includes('getYtDlpRuntimePackages'), 'bridge must route package inventory');
 assert.ok(mock.includes('getYtDlpRuntimePackages()'), 'mock engine must implement package inventory');
-assert.ok(screen.includes('YTDLnis 보조 런타임 패키지') && screen.includes('아직 YTDLnis helper 패키지를 설치/업데이트'), 'UI must label inventory as read-only and not claim package install');
+assert.ok(screen.includes('YTDLnis 보조 런타임 패키지') && screen.includes('설치된 YTDLnis 런타임 준비') && screen.includes('helper APK 설치/업데이트는 하지 않으며'), 'UI must expose explicit payload preparation without claiming helper APK installation');
 assert.ok(native.includes('YoutubeDL.getInstance().updateYoutubeDL(app, channel)'), 'native update must use the wrapper updater');
 assert.ok(native.includes('YoutubeDL.UpdateChannel.STABLE') && native.includes('else -> return Json.failure') && native.includes('Stable 정식 yt-dlp 업데이트만 허용됩니다.'), 'native updater must reject every non-stable channel');
 assert.ok(native.includes('"supportedChannels" to listOf("stable")'), 'runtime status must advertise stable only');
