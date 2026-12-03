@@ -252,3 +252,39 @@ Current patch:
 - #1102 is the first fully green emulator-backed CI after the #1093 test fixes, but validates SHA `b3719d...` only; it does not include the new process supervisor.
 - Latest supervisor source SHA `15d54c7...` has not yet received a completed CI result. #1103 was launched before the final host-path and API-24 compatibility commits; #1104 was cancelled. Latest code therefore remains CI-unverified.
 - Next gate: run CI on the complete latest SHA; verify process supervisor unit tests and API-24 compilation. Only after that should the supervisor be wired to a signer-verified helper process. The existing `youtubedl-android 0.18.1` remains the active extractor until the new runtime is proven.
+
+## 2026-12-03 최신 재검증 — CI #1108 성공 및 다음 런타임 통합 게이트
+
+### 브랜치/Actions 사실 확인
+- 확인 시각: 2026-12-03 17:28 KST
+- 작업 브랜치 최신 HEAD: `cdc495589484a8ca524ca590bb633b2b7db5200c`
+- PR: #10, Draft 유지, base는 보호 기준선 `recovery/2026-11-28-user-baseline-702`
+- #1108 [SUCCESS](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47055228225), run ID `47055228225`, 검증 SHA `cdc4955...`.
+- #1108 성공 job: Contract tests, Rust/WireGuard core tests 및 vet, JS typecheck/unit/contract/assistant tests, Android ABI plan, ARM64-v8a/x86_64 native builds, APK assemble/sign/versionCode 검증, Kotlin unit tests, KVM 확인, x86_64 APK 설치, Maestro emulator E2E, evidence 업로드, ARM64 APK artifact 업로드.
+- #1107 [CANCELLED](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47055202815)는 후속 커밋이 도착해 대체된 실행이다. #1107을 코드 실패로 계산하지 않는다.
+- #1108은 현재 HEAD에서 CI 및 에뮬레이터 기본 회귀검사가 통과했다는 뜻이다. YouTube 실제 네트워크 추출/다운로드, YTDLnis helper 실행, PiP, MediaSession, MSE/HLS 녹화의 검증 증거는 아니다.
+
+### #1108에 포함된 실제 코드 변경
+- `YtdlpProcessSupervisor.kt`: 출력 캡처 한도, timeout, 취소 처리, 프로세스 트리 정리.
+- JVM 테스트: 정상 출력/종료코드, 출력 상한, timeout, 호출자 취소.
+- Android API 24 호환 대기 로직 및 reader 오류 전파 보완.
+- #1108에서 위 Kotlin 테스트와 APK/에뮬레이터 경로가 통과했다.
+- 기존 활성 추출기는 여전히 `youtubedl-android 0.18.1`; 새 helper supervisor는 아직 연결하지 않았다.
+
+### 다음 개발 단계 및 차단 조건
+1. 공식 YTDLnis helper APK 자체의 서명 지문과 ABI/패키지 출처를 독립적으로 확인하고 allowlist 정책을 구현한다. YTDLnis 메인 앱의 공개 서명 지문을 helper APK 지문으로 추정해서는 안 된다.
+2. helper ZIP의 symlink/권한/경로 검증 결과를 바탕으로 Python/FFmpeg 실행 파일 경로를 검증한다.
+3. stable `v1.9.1.1`의 yt-dlp entrypoint 및 plugin assets를 고정 공급하고, 프로세스 환경 계획기와 supervisor를 연결한다.
+4. 실제 기기/에뮬레이터에서 Python import, yt-dlp version, YouTube metadata/format JSON, FFmpeg version/실제 mux smoke test를 각각 통과시킨다.
+5. 그 다음에만 기존 EngineHost 단일 다운로드 queue에 metadata/format 결과와 선택 형식을 연결한다. 기존 추출기 fallback은 새 경로가 실제 성공할 때까지 유지한다.
+6. YTDLnis 스타일 다운로드 UI, 자막 트랙, MediaSession/PiP, 브라우저 MSE/HLS는 각각 별도 기능 테스트를 추가한다.
+
+### 현재 완료도 재분류
+- helper payload 추출/지문: 구현됨, CI 검증됨.
+- symlink-aware ZIP 추출: 구현됨, 이전 green CI에 포함됨.
+- helper 프로세스 감독기/환경 계획기: 구현됨, #1108 CI 검증됨.
+- helper APK signer identity: 지문 수집만 됨; 신뢰 pinning 미완료.
+- Python/yt-dlp/FFmpeg 실행: 미구현 및 보안 게이트 차단.
+- 실제 YouTube audio/video E2E: 미완료.
+- 자막, MediaSession/PiP, MSE/Blob/HLS capture, Galaxy 실기기 acceptance: 미완료.
+- #1108 APK는 CI 산출물이며 최종본/실기기 승인본이 아니다.
