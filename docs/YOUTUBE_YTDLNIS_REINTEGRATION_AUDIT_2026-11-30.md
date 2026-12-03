@@ -227,3 +227,28 @@ Current patch:
 - #1095, #1096, #1097, #1098은 후속 커밋으로 취소된 실행이며 성공/실패 테스트 결과가 아니다.
 - #1100 [취소](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044396142), SHA `0537cb5b6759a127bf9831ae405e793c1c8ee1b3`: 최신 fingerprint/status 코드의 검증 실행이 완료 전에 취소됨. 새 성공 결과는 아직 없다.
 - 따라서 최신 helper payload fingerprint 코드의 CI 상태는 UNVERIFIED. #1094 완료 후에도 최신 SHA에서 별도 CI가 필요하다.
+
+## 2026-12-03 CI #1102 성공 및 YTDLnis process supervisor 단계
+
+### Actions 결과 재확인
+- #1093 [FAILURE](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47041630877): Kotlin 테스트 2개 실패.
+- #1094 [FAILURE](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044040748), SHA `6573d4d...`: 경로 충돌 테스트는 통과했지만 symlink fixture가 여전히 `../../outside`였기 때문에 line 35 assertion 실패. 이 run은 다음 커밋 `3982803...`보다 앞선 SHA에서 실행된 것.
+- #1095 [CANCELLED](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044056146): symlink fixture 수정 SHA `3982803...` 검증 실행이 최신 커밋으로 대체됨.
+- #1100 [CANCELLED](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044396142): fingerprint/status 코드 검증 실행이 취소됨.
+- #1101 [CANCELLED](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044482520): 문서/상태 갱신 중 대체됨.
+- #1102 [SUCCESS](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044539926), SHA `b3719d176ba51cbffd03f78e1e7e3d7b90298b14`: 모든 JS, Rust, Contract, ABI, ARM64/x86_64 native, APK build/sign/versionCode, Kotlin unit tests, KVM, x86_64 APK install, Maestro emulator E2E, evidence upload, ARM64 APK upload 단계 통과. Artifact `apks` ID `15691678732`, 59,136,136 bytes, SHA-256 `1db0e9e653e9dae927d99895c96cbf8471eac29303802fbb59b46318d802fe61`; emulator evidence ID `15691833441`.
+- #1103 [IN_PROGRESS](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47054830990), SHA `af520bec...`: new process-supervisor tests are included; JS/Contract/ABI passed; Rust tests and native builds were still running at audit time. APK job not yet visible.
+- #1104 [CANCELLED](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47054873865): superseded by subsequent supervisor compatibility fix.
+- #1105 pending trigger for latest source/documentation SHA; do not infer a result until it appears.
+
+### Process supervisor implementation
+- `a71d975ffb0046e163b291a9236b50be6af86fa5`: add `YtdlpProcessSupervisor` with merged stdout/stderr capture, bounded output buffer (default 1 MiB), execution timeout, cancellation predicate, process-tree cleanup using Linux `/proc` ancestry and Android process termination, and explicit cancellation/timeout failure codes.
+- `af520becbdb9b58eac69eb14037d531821899aef`: add JVM tests for successful output, output cap, timeout, and caller cancellation.
+- `418f6fd1fd9271e82caa8f78d29375cb602c0d5a`: use host Linux shell paths in JVM tests.
+- `15d54c74b8b1bc25a4cc75817bb2d9480cc47902`: avoid API-26-only Process timed-wait/force-kill calls; preserve minSdk 24 compatibility using exitValue polling and Android process termination.
+- This supervisor is not connected to the active YouTube extractor. It must remain isolated until helper signer identity is verified and Python/yt-dlp smoke tests can be run against the actual payload. It is not a throughput or feature completion claim.
+
+### Current state
+- #1102 is the first fully green emulator-backed CI after the #1093 test fixes, but validates SHA `b3719d...` only; it does not include the new process supervisor.
+- Latest supervisor source SHA `15d54c7...` has not yet received a completed CI result. #1103 was launched before the final host-path and API-24 compatibility commits; #1104 was cancelled. Latest code therefore remains CI-unverified.
+- Next gate: run CI on the complete latest SHA; verify process supervisor unit tests and API-24 compilation. Only after that should the supervisor be wired to a signer-verified helper process. The existing `youtubedl-android 0.18.1` remains the active extractor until the new runtime is proven.
