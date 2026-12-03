@@ -86,3 +86,28 @@ Current patch:
 - Only allow DASH audio-only manifest selection, and require the requested yt-dlp format ID to match a representation whose height is null (audio adaptation only).
 - Do not choose a different format, video representation, or approximate bitrate silently.
 - HLS audio-only manifest remains an explicit unsupported state until output extension/container is returned from the native resolver and tested.
+
+
+---
+
+## 2026-12-03 구현 진행 기록 — helper payload 준비 경로
+
+- 기준 브랜치: `recovery/youtube-selection-reconcile-ci`
+- 구현 커밋: `71b33dde8cb163836dbb43da3cd4f11b1246b1fd`
+- 계약 테스트 수정 커밋: `f2a535be76ed8fc8425ef8653ab2cec65c58d8c5`
+- YTDLnis 안정판 소스 기준: `deniscerri/ytdlnis v1.9.1.1` (`2bec7ed`)
+
+### 구현
+1. 기존 helper APK inventory만 제공하던 `YtdlpRuntimePackageCatalog`에 명시적 payload 준비 경로를 추가.
+2. 설치된 helper APK의 `lib<tool>.zip.so`를 앱 전용 `noBackupFilesDir/ytdlnis/downloaded_packages/<tool>`에 추출.
+3. 패키지 버전/버전코드/payload 크기 marker로 불필요한 재추출을 피하고, 기존 rollback-safe extractor를 재사용.
+4. Python과 FFmpeg 모두 추출되어야 필수 helper payload 준비 완료로 판정.
+5. Android native API `prepareYtDlpRuntimePackages`, typed JS bridge/mock, YouTube 추출기 설정의 사용자 실행 버튼 연결.
+6. helper APK 미설치/페이로드 누락/추출 실패는 패키지별 오류로 노출. helper APK 자동 설치·다운로드는 하지 않음.
+
+### 검증 및 한계
+- #1087: 최신 helper 준비 코드의 TS typecheck 통과. JS 계약 테스트는 기존 read-only UI 문자열을 고정한 assertion이 신규 버튼/설명과 충돌해 실패. 기능 코드의 타입 오류가 아니라 오래된 테스트 기대값 문제로 확인.
+- #1088: 해당 계약 테스트를 신규 명시적 payload 준비 동작과 일치하도록 변경한 후 재검증 중.
+- Python/FFmpeg 프로세스 실행 self-test, yt-dlp Python 모듈 공급/호출, FFmpeg 실행 검증은 아직 미구현.
+- 기존 다운로드 엔진은 계속 `youtubedl-android`; `executionReady=false`, `helperPackagesUsed=false`. 추출만 된 payload를 작동하는 런타임으로 오인하거나 기존 YouTube 경로를 전환하지 않는다.
+- YTDLnis 원본은 Python/FFmpeg/Node/Deno/aria2 패키지 위치·환경변수·프로세스 생명주기를 `RuntimeManager`에서 함께 관리한다. 다음 단계는 해당 환경 초기화 및 실행 smoke test를 포팅하고, Python에 yt-dlp 모듈을 공급한 뒤 metadata/format extraction을 실제 실행해 기존 EngineHost queue에 연결하는 것.
