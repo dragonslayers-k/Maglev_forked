@@ -165,3 +165,19 @@ Current patch:
 - helper payload는 파일 단위 read permission만 보장하며, 실제 실행 파일은 YTDLnis와 동일하게 helper APK의 nativeLibraryDir에 있는 `libpython.so` / `libffmpeg.so`를 사용.
 - 추가 테스트: payload 내부 상대 symlink 허용, 절대/탈출 symlink 거부.
 - 이 변경은 ZIP 보존 정확도를 높이는 기반 작업이며, helper signer pinning·실제 Python import·yt-dlp metadata/format 실행·FFmpeg smoke test가 완료된 것은 아님. `executionReady=false` 및 기존 extractor 유지.
+
+
+## 2026-12-03 CI 실패 원인 및 R8 수정 기록 — #1092
+
+- 실행: https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47039891311
+- 실패 job: Build APK, task `:app:minifyReleaseWithR8`.
+- Rust tests, JS checks, contract tests, Android ABI plan, arm64-v8a/x86_64 native builds는 성공.
+- R8 누락 클래스:
+  - `com.github.luben.zstd.BufferPool`, `ZstdInputStream`, `ZstdOutputStream`
+  - `org.objectweb.asm.*` (Commons Compress Pack200)
+  - `javax.script.ScriptEngineFactory` (Rhino JSR-223 adapter)
+- 원인: `consumer-rules.pro`에서 Commons Compress 전체 패키지를 `-keep`해 ZIP 추출과 무관한 Zstandard/Pack200 구현까지 R8 보존 대상으로 강제한 설정.
+- 수정: keep 범위를 실제 사용 API인 `org.apache.commons.compress.archivers.zip.**`로 제한. Android에 없는 JSR-223 API는 Maglev에서 외부 JS runtime 프로세스를 직접 호출하므로 `javax.script.**` 참조만 경고 제외.
+- `zstd-jni` 또는 ASM을 앱에 불필요하게 추가해 APK 용량과 네이티브 ABI 리스크를 키우지 않음.
+- 별도 로그 경고 `libpython.zip.so`는 helper APK의 ZIP payload가 .so 이름으로 nativeLibraryDir에 배치된 파일이 ELF가 아니라 strip할 수 없다는 경고이며, #1092의 직접 실패 원인은 아님.
+- 다음 실행에서는 R8 통과 여부를 먼저 확인하고, 이후 Kotlin unit tests와 emulator E2E까지 도달해야 함. 성공하더라도 helper runtime execution 완료로 간주하지 않음.

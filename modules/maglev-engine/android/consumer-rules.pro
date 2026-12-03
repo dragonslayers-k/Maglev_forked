@@ -19,4 +19,11 @@
 
 # Apache Commons Compress is used while yt-dlp Android extracts its bundled runtime.
 # Release R8 must not turn ZIP extra-field classes into abstract/interface-shaped types.
--keep class org.apache.commons.compress.** { *; }
+# The runtime only uses ZIP archive APIs. Keeping every Commons Compress class also
+# retains optional Zstandard/Pack200 implementations whose optional dependencies
+# (zstd-jni/ASM) are intentionally not packaged in this Android app.
+-keep class org.apache.commons.compress.archivers.zip.** { *; }
+
+# Rhino's JSR-223 adapter is present in the upstream yt-dlp wrapper, but Android
+# does not ship javax.script; Maglev invokes JS runtimes through explicit processes.
+-dontwarn javax.script.**
