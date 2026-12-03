@@ -220,3 +220,10 @@ Current patch:
 - 실제 payload 해시는 명시적 prepare 시 계산하고 버전 marker에 저장한다. status는 marker에서 형식이 맞는 SHA-256만 읽어 표시하므로 반복 상태 조회에서 수백 MB 파일을 재독하지 않는다.
 - 이 최적화는 helper 실행 허용 여부를 바꾸지 않으며 `signerIdentityVerified=false` 상태도 유지한다.
 - #1097 (SHA `790d9aa...`) 및 #1098 (SHA `9731a1f...`)은 더 최신 커밋이 올라오며 취소되었고, 두 run 모두 테스트 성공 증거가 아니다. #1093 테스트 수정 및 fingerprint 추가분을 포함한 최신 코드 SHA `0537cb5...`의 Actions 결과는 아직 확인되지 않았다. 따라서 이 시점의 새 Kotlin 코드도 CI 미검증으로 표시한다.
+
+### CI 재조회 — #1094 / #1100
+- #1094 [실행](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044040748), SHA `6573d4d9540190129784c11443f96b5532006c7a`: JS checks, Rust tests, Contract tests, ABI plan, ARM64 및 x86_64 native builds는 성공. Build APK job `144040071758`는 아직 진행 중이며 Kotlin unit test / emulator / APK 업로드 단계는 아직 완료 확인되지 않았다.
+- #1094는 첫 테스트 교정 커밋 SHA의 검증이다. payload SHA-256 fingerprint 신규 코드(`790d9aa...` 이후) 및 status hashing 최적화(`0537cb5...`)까지 포함한 검증으로 확대 해석하지 않는다.
+- #1095, #1096, #1097, #1098은 후속 커밋으로 취소된 실행이며 성공/실패 테스트 결과가 아니다.
+- #1100 [취소](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47044396142), SHA `0537cb5b6759a127bf9831ae405e793c1c8ee1b3`: 최신 fingerprint/status 코드의 검증 실행이 완료 전에 취소됨. 새 성공 결과는 아직 없다.
+- 따라서 최신 helper payload fingerprint 코드의 CI 상태는 UNVERIFIED. #1094 완료 후에도 최신 SHA에서 별도 CI가 필요하다.
