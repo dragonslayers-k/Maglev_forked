@@ -29,7 +29,7 @@ class YtdlpRuntimePayloadExtractorTest {
     }
 
     @Test fun rejectsAbsoluteAndEscapingSymlinkTargets() {
-        listOf("/system/bin/sh", "../../outside", "../..", "C:/escape", "bin\\escape").forEach { target ->
+        listOf("/system/bin/sh", "../../../outside", "../..", "C:/escape", "bin\\escape").forEach { target ->
             try {
                 YtdlpRuntimePayloadExtractor.validateSymlinkTarget("usr/bin/python", target)
                 throw AssertionError("Expected rejection: " + target)
