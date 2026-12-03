@@ -197,3 +197,20 @@ Current patch:
 - 구현 코드 자체의 충돌/심볼릭 링크 검증을 약화하지 않고 테스트의 기대값과 fixture만 바로잡음.
 - #1093은 실패 상태이며, 두 수정 커밋의 새 Actions 결과는 별도 확인 전까지 미검증. 에뮬레이터 E2E 및 사용자용 APK 업로드도 실행되지 않았음.
 - 다음 단계: 수정 SHA에서 Kotlin 테스트 통과 여부를 확인하고, 통과 후에만 emulator E2E 실행 여부를 판단. 이어서 helper APK의 공식 서명 신뢰 근거를 확보하기 전까지 외부 helper 실행은 차단 상태를 유지한다.
+
+## 2026-12-03 후속 구현 — #1093 테스트 기대값 수정 및 payload 지문 검증
+
+### #1093 실패 교정
+- #1093에서 extractor 경로 충돌 테스트가 실제 예외 타입과 맞지 않았고, symlink escape fixture가 실제 root escape가 아니었던 점을 로그에서 확인.
+- `6573d4d9540190129784c11443f96b5532006c7a`: 충돌 테스트 기대 예외를 `IllegalArgumentException`으로 정정.
+- `3982803c6a46ec591251434e15ebda5747f54119`: symlink target fixture를 `../../../outside`로 바꿔 실제 payload root 탈출을 검사.
+- #1095는 새 커밋 도착으로 취소되었고, #1096은 #1093 테스트 수정 검증을 위해 시작되었으나 후속 변경으로 pending 상태. #1097은 payload fingerprint 변경분을 포함해 별도 실행 중이며 결과 확인 전.
+
+### 추가 코드 개선
+- `YtdlpRuntimePayloadFingerprint.kt` 추가: helper ZIP payload를 메모리에 적재하지 않고 64 KiB 스트리밍으로 SHA-256 계산.
+- `YtdlpRuntimePackageCatalog.prepare()`의 기존 재추출 marker를 버전명 + versionCode + 파일 크기에서 버전명 + versionCode + 실제 SHA-256으로 강화. 파일 크기가 같아도 내용이 달라지면 재추출.
+- package status/prepare 응답에 payload SHA-256과 signer fingerprint 진단값을 노출. `signerIdentityVerified=false`는 그대로 유지.
+- `YtdlpRuntimePayloadFingerprintTest.kt` 추가: 같은 길이지만 내용이 다른 파일의 지문이 달라지는지, 동일 파일 지문이 안정적인지 검사.
+- 이 SHA-256은 로컬 payload 동일성/변경 탐지용이며 공급자 진위 증명이 아니다. 공식 YTDLnis README에 공개된 인증서 SHA-256 `263645cb5272eb290759fe1f59149ae24df6ce171e9f6666eead981d3fc64c95`는 YTDLnis 앱 서명 지문이다. 이를 helper APK 서명 지문으로 간주하거나 helper 실행 허용에 재사용하지 않는다.
+- YTDLnis stable `v1.9.1.1` 소스에서 확인한 실제 실행 구조: `R.raw.ytdlp` 스크립트 + Python executable + yt-dlp entrypoint, package별 `usr/lib` 및 nativeLibraryDir를 합친 `LD_LIBRARY_PATH`, PATH/PYTHONHOME/SSL_CERT_FILE/OPENSSL_CONF, Node/Deno/QuickJS 옵션, 취소 시 자식 프로세스까지 종료하는 supervisor, 플러그인 assets 복사.
+- 다음 구현은 helper APK 자체의 서명 지문을 실제 배포 APK에서 검증해 고정하고, yt-dlp stable entrypoint/plugin assets를 고정 공급한 뒤 프로세스 supervisor를 Maglev EngineHost extraction 요청에 연결하는 순서다. 서명 검증 전에는 helper executable 실행을 계속 차단한다.
