@@ -214,3 +214,9 @@ Current patch:
 - 이 SHA-256은 로컬 payload 동일성/변경 탐지용이며 공급자 진위 증명이 아니다. 공식 YTDLnis README에 공개된 인증서 SHA-256 `263645cb5272eb290759fe1f59149ae24df6ce171e9f6666eead981d3fc64c95`는 YTDLnis 앱 서명 지문이다. 이를 helper APK 서명 지문으로 간주하거나 helper 실행 허용에 재사용하지 않는다.
 - YTDLnis stable `v1.9.1.1` 소스에서 확인한 실제 실행 구조: `R.raw.ytdlp` 스크립트 + Python executable + yt-dlp entrypoint, package별 `usr/lib` 및 nativeLibraryDir를 합친 `LD_LIBRARY_PATH`, PATH/PYTHONHOME/SSL_CERT_FILE/OPENSSL_CONF, Node/Deno/QuickJS 옵션, 취소 시 자식 프로세스까지 종료하는 supervisor, 플러그인 assets 복사.
 - 다음 구현은 helper APK 자체의 서명 지문을 실제 배포 APK에서 검증해 고정하고, yt-dlp stable entrypoint/plugin assets를 고정 공급한 뒤 프로세스 supervisor를 Maglev EngineHost extraction 요청에 연결하는 순서다. 서명 검증 전에는 helper executable 실행을 계속 차단한다.
+
+### 후속 최적화 — helper 상태 조회 비용
+- `0537cb5b6759a127bf9831ae405e793c1c8ee1b3`: 설정 화면의 read-only runtime status 조회 때마다 대용량 helper ZIP을 다시 SHA-256 해싱하지 않도록 변경.
+- 실제 payload 해시는 명시적 prepare 시 계산하고 버전 marker에 저장한다. status는 marker에서 형식이 맞는 SHA-256만 읽어 표시하므로 반복 상태 조회에서 수백 MB 파일을 재독하지 않는다.
+- 이 최적화는 helper 실행 허용 여부를 바꾸지 않으며 `signerIdentityVerified=false` 상태도 유지한다.
+- #1097 (SHA `790d9aa...`) 및 #1098 (SHA `9731a1f...`)은 더 최신 커밋이 올라오며 취소되었고, 두 run 모두 테스트 성공 증거가 아니다. #1093 테스트 수정 및 fingerprint 추가분을 포함한 최신 코드 SHA `0537cb5...`의 Actions 결과는 아직 확인되지 않았다. 따라서 이 시점의 새 Kotlin 코드도 CI 미검증으로 표시한다.
