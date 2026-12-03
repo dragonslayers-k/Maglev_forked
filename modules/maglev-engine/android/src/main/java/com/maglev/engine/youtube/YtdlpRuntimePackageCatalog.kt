@@ -56,7 +56,8 @@ internal object YtdlpRuntimePackageCatalog {
             } else {
                 try {
                     val marker = File(target, ".maglev-runtime-version")
-                    val expected = "${info.versionName.orEmpty()}:${info.versionCode}:${payload.length()}"
+                    val payloadSha256 = YtdlpRuntimePayloadFingerprint.sha256(payload)
+                    val expected = "${info.versionName.orEmpty()}:${info.versionCode}:$payloadSha256"
                     if (!marker.isFile || marker.readText() != expected || !File(target, "usr").isDirectory) {
                         val result = YtdlpRuntimePayloadExtractor.extract(payload, target)
                         require(result.files > 0) { "Empty helper payload" }
@@ -95,6 +96,7 @@ internal object YtdlpRuntimePackageCatalog {
                 "abi" to abi,
                 "executablePresent" to (executable?.isFile == true),
                 "payloadPresent" to (payload?.isFile == true),
+                "payloadSha256" to payload?.takeIf { it.isFile }?.let(YtdlpRuntimePayloadFingerprint::sha256),
                 "payloadExtracted" to extracted,
                 "ready" to false,
                 "runtimeDirectory" to if (extracted) target.absolutePath else null,
@@ -142,6 +144,9 @@ internal object YtdlpRuntimePackageCatalog {
                 "abi" to abi,
                 "executablePresent" to (executable?.isFile == true),
                 "payloadPresent" to (payload?.isFile == true),
+                "payloadSha256" to payload?.takeIf { it.isFile }?.let(YtdlpRuntimePayloadFingerprint::sha256),
+                "signerSha256" to info?.let(::signerFingerprints).orEmpty(),
+                "signerIdentityVerified" to false,
                 "payloadExtracted" to File(root, "usr").isDirectory,
                 "runtimeDirectory" to if (File(root, "usr").isDirectory) root.absolutePath else null,
                 "ready" to false,
