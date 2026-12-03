@@ -121,19 +121,63 @@ internal object YtdlpRuntimePackageCatalog {
             it["payloadExtracted"] == true && it["trustedArtifactVerified"] == true
         }.mapNotNull { it["id"] as? String }.toSet()
         val requiredReady = requiredSetReady(prepared)
+        var smoke: YtdlpHelperRuntime.Verification? = null
+        if (requiredReady) {
+            val pythonSpec = specs.first { it.id == "python" }
+            val ffmpegSpec = specs.first { it.id == "ffmpeg" }
+            val pythonInfo = getPackageInfoOrNull(packageManager, pythonSpec.packageName)
+            val ffmpegInfo = getPackageInfoOrNull(packageManager, ffmpegSpec.packageName)
+            if (pythonInfo != null && ffmpegInfo != null) {
+                val pythonExecutable = File(pythonInfo.applicationInfo.nativeLibraryDir, "libpython.so")
+                val ffmpegExecutable = File(ffmpegInfo.applicationInfo.nativeLibraryDir, "libffmpeg.so")
+                val pythonLocation = YtdlpRuntimeEnvironment.PackageLocation(
+                    "python", pythonExecutable, runtimeRoot(app, pythonSpec),
+                )
+                val ffmpegLocation = YtdlpRuntimeEnvironment.PackageLocation(
+                    "ffmpeg", ffmpegExecutable, runtimeRoot(app, ffmpegSpec),
+                )
+                smoke = runCatching {
+                    val plan = YtdlpRuntimeEnvironment.create(
+                        python = pythonLocation,
+                        ffmpeg = ffmpegLocation,
+                        appNativeLibraryDir = File(app.applicationInfo.nativeLibraryDir),
+                        cacheDir = app.cacheDir,
+                    )
+                    YtdlpHelperRuntime.verify(
+                        pythonCommand = plan.commandPrefix + "--version",
+                        ffmpegCommand = listOf(plan.ffmpegExecutable.absolutePath, "-version"),
+                        environment = plan.environment,
+                        workingDirectory = app.cacheDir,
+                    )
+                }.getOrNull()
+            }
+        }
+        results.firstOrNull { it["id"] == "python" }?.apply {
+            put("executionVerified", smoke?.pythonVerified == true)
+            put("runtimeVersion", smoke?.pythonVersion)
+        }
+        results.firstOrNull { it["id"] == "ffmpeg" }?.apply {
+            put("executionVerified", smoke?.ffmpegVerified == true)
+            put("runtimeVersion", smoke?.ffmpegVersion)
+        }
         return linkedMapOf(
             "ok" to true,
             "abi" to abi,
             "preparedPackages" to prepared.toList(),
             "requiredPackagesPrepared" to requiredReady,
+            "pythonExecutionVerified" to (smoke?.pythonVerified == true),
+            "ffmpegExecutionVerified" to (smoke?.ffmpegVerified == true),
+            "runtimeSmokeTestPassed" to (smoke?.passed == true),
+            // Keep false until the stable yt-dlp Python module/entrypoint and plugin assets are integrated.
             "executionReady" to false,
             "activeExtractor" to "youtubedl-android",
             "helperPackagesUsed" to false,
-            "message" to if (requiredReady) {
-                "Python 및 FFmpeg payload를 준비했습니다. 실제 Python/yt-dlp 실행 검증은 아직 필요합니다."
-            } else {
-                "필수 YTDLnis 보조 APK(Python, FFmpeg)를 설치한 뒤 다시 준비하세요."
+            "message" to when {
+                smoke?.passed == true -> "Python 및 FFmpeg 실행 확인 완료. yt-dlp 모듈 연결과 실제 추출 검증은 다음 단계입니다."
+                requiredReady -> "Payload 추출은 완료했지만 Python/FFmpeg 실행 검증에 실패했습니다."
+                else -> "필수 YTDLnis 보조 APK(Python, FFmpeg)를 설치한 뒤 다시 준비하세요."
             },
+            "runtimeSmokeTestError" to smoke?.error,
             "packages" to results,
         )
     }
