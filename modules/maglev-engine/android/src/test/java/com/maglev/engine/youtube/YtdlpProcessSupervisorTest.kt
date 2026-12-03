@@ -12,7 +12,7 @@ class YtdlpProcessSupervisorTest {
     @Test
     fun capturesSuccessfulOutputAndExitCode() {
         val result = supervisor.run(
-            command = listOf("/system/bin/sh", "-c", "printf 'metadata-ok'"),
+            command = listOf("/bin/sh", "-c", "printf 'metadata-ok'"),
             environment = emptyMap(),
             workingDirectory = File(System.getProperty("java.io.tmpdir")),
             timeoutMs = 5_000,
@@ -25,7 +25,7 @@ class YtdlpProcessSupervisorTest {
     @Test
     fun boundsCapturedOutputButContinuesDrainingProcessPipe() {
         val result = supervisor.run(
-            command = listOf("/system/bin/sh", "-c", "printf '0123456789'"),
+            command = listOf("/bin/sh", "-c", "printf '0123456789'"),
             environment = emptyMap(),
             workingDirectory = File(System.getProperty("java.io.tmpdir")),
             timeoutMs = 5_000,
@@ -41,7 +41,7 @@ class YtdlpProcessSupervisorTest {
         val started = System.nanoTime()
         try {
             supervisor.run(
-                command = listOf("/system/bin/sleep", "5"),
+                command = listOf("/bin/sleep", "5"),
                 environment = emptyMap(),
                 workingDirectory = File(System.getProperty("java.io.tmpdir")),
                 timeoutMs = 100,
@@ -58,7 +58,7 @@ class YtdlpProcessSupervisorTest {
     fun terminatesProcessWhenCallerCancels() {
         try {
             supervisor.run(
-                command = listOf("/system/bin/sleep", "5"),
+                command = listOf("/bin/sleep", "5"),
                 environment = emptyMap(),
                 workingDirectory = File(System.getProperty("java.io.tmpdir")),
                 timeoutMs = 5_000,
