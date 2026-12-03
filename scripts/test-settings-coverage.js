@@ -34,6 +34,7 @@ const ALLOW = {
   "about: FFmpeg · 오디오 후처리": "informational source register row",
   "about: 구현 상태 문서": "informational source register row",
   // Per-item or computed titles (no fixed text to look up).
+  "ytdlp-runtime: item.label": "labels come from the fixed five-item helper runtime catalog; package status section is indexed",
   "about: l.title": "list of project links",
   "licenses: l.name": "one row per open-source licence",
   "subtitle-languages: phoneLanguageLabel()": "the phone's own language, a fixed first row of the list",

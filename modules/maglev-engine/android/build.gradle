@@ -62,6 +62,7 @@ dependencies {
     implementation "com.google.code.gson:gson:2.13.2"
     implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0"
     // Commons Compress uses Tukaani XZ for 7z/XZ archive codecs; explicit runtime dependency fixes R8 missing classes.
+    implementation "org.apache.commons:commons-compress:1.27.1"
     implementation "org.tukaani:xz:1.10"
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.23"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"

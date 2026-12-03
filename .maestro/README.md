@@ -1,6 +1,6 @@
 # Maestro flows
 
-End-to-end flows for the Android app (package `com.maglev`). Docs: https://docs.maestro.dev
+End-to-end flows for the Android app (package `com.maglev.plus`). Docs: https://docs.maestro.dev
 
 | Flow | What it checks |
 |---|---|
@@ -29,7 +29,7 @@ Conventions since 0.28:
 - `subflows/clear-leftovers.yaml` runs after onboarding in every flow that uses Transfers: flows share one emulator session, and a transfer left by a failed flow makes the next magnet say "Already in Maglev" (no Download button).
 - `subflows/wait-for-app.yaml` relaunches the app (no state clearing) when the launcher is showing, because CI once saw a native Hermes crash at cold start.
 - Wi-Fi only is ON after onboarding (pre-selected), unlike the store default.
-- `maglev://browser?url=` only prefills the Browser address bar: flows tap "Address" and press Enter to load it.
+- `maglev://browser?url=` only prefills the Browser address bar: flows tap the stable `browser-address` test ID and press Enter to load it. Search flows use the stable `search-query` test ID.
 - Native Android dialogs (the watch delete alert) are matched by their ids (`android:id/button1`); a sheet or dialog hides the screen behind it, so its button is index 0.
 
 Each flow removes its transfer with "Remove and delete files". Transfer cards are matched by `id: "transfer-card"` (never by a "percent" regex: the status bar battery also says percent). `subflows/` holds shared steps and is not run by `maestro test .maestro/`.
@@ -46,4 +46,4 @@ Use an emulator, never a phone you care about: flows clear app data (`onboarding
 
 The transfers list must be empty before a run (flows tap the only card on screen). The search flow needs at least one source enabled and reachable.
 
-CI: `.github/workflows/e2e.yml` (manual or on `v*` tags, report-only).
+Blocking CI: `.github/workflows/ci.yml` installs the x86_64 APK, validates all Maestro flow contracts, runs the complete emulator suite, and only then uploads the ARM64 APK. `.github/workflows/e2e.yml` is a separate supplemental report-only workflow (manual or `v*` tags).

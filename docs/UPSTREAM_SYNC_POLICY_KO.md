@@ -86,3 +86,35 @@
 ## 9. 라이선스
 
 원본 Maglev의 GPL-3.0 라이선스와 저작권 고지를 유지합니다. 원본 변경분을 반영할 때도 출처와 변경 이력을 보존합니다. 별도 라이브러리나 코드가 추가되면 라이선스 호환성과 고지 의무를 먼저 확인합니다.
+
+
+## Stable 정식 릴리즈 채택 원칙 (2026-11-30)
+
+- YTDLnis 앱 및 helper packages는 Stable 정식 Release만 런타임 채택 대상으로 한다.
+- yt-dlp, youtubedl-android, Media3, WireGuard 등 버전/채널을 선택할 수 있는 원천도 Stable 정식 릴리즈만 앱의 기본·자동 업데이트 기준으로 사용한다.
+- Nightly, Beta, Master/Dev, Preview, snapshot, untagged commit은 앱 사용자에게 설치·업데이트하지 않는다. 설계/버그 분석 참고는 가능하지만 배포 후보에 포함하지 않는다.
+- Stable 업데이트도 asset digest, package/signature, ABI, license/security, backward compatibility, regression/E2E 검증을 통과해야 반영한다.
+- Stable 채널에 호환되는 릴리즈가 없으면 현재 검증된 버전을 유지하고, 시험판으로 자동 fallback하지 않는다.
+
+## 10. 추가 원천 프로젝트 업데이트 감시
+
+기존 정책은 Maglev upstream만 감시했으므로 사용자의 추가 요구를 충족하지 못한다. 적용 대상 및 업데이트 방법은 docs/UPSTREAM_SOURCE_REGISTRY_KO.md로 확장한다.
+
+- YTDLnis app: deniscerri/ytdlnis
+- YTDLnis runtime helper packages: deniscerri/ytdlnis-packages
+- yt-dlp: yt-dlp/yt-dlp
+- UMD design/contracts: dragonslayers-k/Unified-Media-Downloader
+- Media3: androidx/media
+- Android platform: PiP, media foreground service, SAF, package installation behavior
+- WireGuard upstream: WireGuard/wireguard-android 및 현재 native patchset
+- Barrel / MPMux / LJ: 원본 URL과 license가 확정된 경우에만 revision monitoring. APK static analysis만으로 소스코드 복사를 허용하지 않는다.
+
+월간 1일 09:00 KST 외에 YouTube extractor/runtime와 AndroidX Media3의 중요한 stable/security update는 긴급 검토할 수 있다. 자동 merge와 자동 배포는 하지 않으며 source revision, asset SHA/signature/ABI, compatibility tests, port/defer decision을 한국어 기록으로 남긴다.
+
+## 11. 변경 감지 자동 실행
+
+monthly-upstream-review.yml은 등록부의 Git HEAD와 최신 Release tag를 월 1회 및 수동 실행으로 비교한다.
+scripts/check-upstream-sources.js는 기준 SHA/release와 현재 값을 비교해 Markdown/JSON 보고서와 검토 이슈를 만든다.
+기준 스냅샷은 docs/UPSTREAM_SOURCE_BASELINES.json에 보관하며, 검토 후 Port/Defer/Reject 결정이 기록된 다음에만 갱신한다.
+자동 감지는 기능 호환성 검토를 시작하는 trigger일 뿐, 원천 코드의 무검증 자동 merge나 APK 자동 배포가 아니다.
+GitHub scheduled workflow는 기본 브랜치에 반영되어야 월간 예약 실행된다. Draft PR 상태에서는 수동 실행/PR 검증만 가능하고 기본 브랜치 병합 전 월간 스케줄이 활성화됐다고 주장하지 않는다.

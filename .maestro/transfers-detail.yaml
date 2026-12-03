@@ -1,6 +1,6 @@
 # Open a torrent's detail screen, check its sections, open one file's sheet, then go back.
 # Sections come from app/torrent/[id].tsx:78-83 (TABS: Files, Peers, Trackers, Pieces) and the stat labels at :820-830.
-appId: com.maglev
+appId: com.maglev.plus
 name: transfers-detail
 ---
 - runFlow: subflows/onboard-if-needed.yaml
@@ -15,30 +15,33 @@ name: transfers-detail
     visible: "Detail section"
     timeout: 60000
 # SegmentedControl accessibilityLabel: app/torrent/[id].tsx:851
-- assertVisible: "Files"
-- assertVisible: "Peers"
-- assertVisible: "Trackers"
-- assertVisible: "Pieces"
+- assertVisible: "파일|Files"
+- assertVisible: "피어|Peers"
+- assertVisible: "트래커|Trackers"
+- assertVisible: "조각|Pieces"
 # Since 0.30 the default Compact download page (Settings > Appearance > Download page) has no six-box grid: the "Download" and "Size"
 # boxes (components/detail/TorrentStats.tsx) only show in Detailed. Compact shows the progress card, a
 # Speed row and the Saved to row, so check those instead.
-- assertVisible: "Speed"
-- assertVisible: "Saved to"
-- tapOn: "Files"
-# File row label: `${file.path}, ${size}, ${pct} percent, ${priority}` (components/detail/FileListRow.tsx:48). Rows are sorted by name and the
-# list is long (Sintel has subtitle files before the .mp4, and the torrent can finish in seconds on CI), so match any row, not an .mp4.
+- assertVisible: "속도|Speed"
+- assertVisible: "저장 위치|Saved to"
+- tapOn: "파일|Files"
+# File rows expose their full accessible label. Long-press one row to enter selection mode,
+# then use the explicit accessible action to set priority. This avoids tapping a text child that can
+# be intercepted by the nested row/action layout and verifies the actual priority change.
 - extendedWaitUntil:
     visible: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, .*"
     timeout: 90000
-- tapOn:
+- longPressOn:
     text: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, .*"
     index: 0
-- assertVisible: "File priority"
-# Priority sheet title for one file: app/torrent/[id].tsx:974
-- tapOn: "Close"
-# Sheet close: components/ui/Sheet.tsx:164
-- tapOn: "Go back"
-# Screen back button: components/ui/Screen.tsx:38
+# The toolbar button's visible title is "First"; the longer phrase is only its accessibilityLabel.
+- tapOn: "먼저 다운로드|Download these first"
+# FileListRow accessibilityLabel exposes the applied priority state.
+- extendedWaitUntil:
+    visible: ".*, [0-9.]+ [KMGT]?B, [0-9]+ percent, download first"
+    timeout: 30000
+# The selection toolbar may remain open; the detail header Go back control returns to Transfers.
+- tapOn: "Go back|뒤로"
 - extendedWaitUntil:
     visible:
       id: "transfer-card"

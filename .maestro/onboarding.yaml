@@ -1,5 +1,5 @@
-# First launch: onboarding to an empty Transfers screen.
-appId: com.maglev
+# First launch: verify the welcome copy from constants/copy.ts, then complete onboarding.
+appId: com.maglev.plus
 name: onboarding
 ---
 - launchApp:
@@ -7,9 +7,9 @@ name: onboarding
 - runFlow:
     file: subflows/wait-for-app.yaml
     env:
-      TEXT: "Get started"
-- assertVisible: "Torrents, web links and videos in one place."
+      TEXT: "시작하기|Get started"
+- assertVisible: "토렌트, 웹 링크, 동영상을 한곳에서 관리하세요."
 - runFlow: subflows/onboarding-steps.yaml
 - extendedWaitUntil:
-    visible: "Add a link"
+    visible: "링크 추가"
     timeout: 20000

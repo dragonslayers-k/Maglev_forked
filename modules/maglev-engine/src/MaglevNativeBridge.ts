@@ -1,5 +1,5 @@
 import { Platform, requireOptionalNativeModule } from 'expo-modules-core';
-import type { YouTubeInfo,
+import type { YtDlpRuntimePackages, YtDlpRuntimeStatus, YtDlpRuntimeUpdate, YtDlpUpdateChannel, YouTubeInfo,
   ActiveBlock,
   AddTorrentOptions,
   Detail,
@@ -54,6 +54,25 @@ import { ipFilter } from './MaglevIpFilter.ts';
 import { settingsStore } from './MaglevSettingsStore.ts';
 import { camelizeKeys, snakeizeKeys } from './snapshotMapping.ts';
 import { restartReasons, toGovernance, toNativeConfig } from './toNativeConfig.ts';
+
+export interface AppHttpFetchOptions {
+  method?: 'GET' | 'POST';
+  headers?: Record<string, string>;
+  body?: string;
+  /** True only for a host the user explicitly passed a WebView clearance check on. */
+  includeWebViewCookies?: boolean;
+  /** Hard response-body cap. Native enforces a maximum of 32 MiB. */
+  maxBytes?: number;
+  /** Whole-call timeout in milliseconds. Native clamps this to 5–45 seconds. */
+  timeoutMs?: number;
+}
+
+export interface AppHttpFetchResponse {
+  routed: boolean;
+  status?: number;
+  headers?: Record<string, string>;
+  bodyBase64?: string;
+}
 
 /**
  * Thin typed wrapper over the Expo native module `MaglevEngine` (docs/NATIVE_CONTRACT.md section 6).
@@ -150,7 +169,7 @@ function cleanBlocks(raw: unknown): ActiveBlock[] {
  */
 const USER_ACTION_METHODS: readonly string[] = [
   // Add flow (a paste, share, search or feed add, including the preflight lookups)
-  'addTorrent', 'addDownload', 'addYouTubeDownload', 'resolveMetadata', 'probeUrl', 'probeStream',
+  'addTorrent', 'addDownload', 'addYouTubeDownload', 'updateYtDlpRuntime', 'resolveMetadata', 'probeUrl', 'probeStream',
   // Torrents
   'pause', 'resume', 'resumeAnyway', 'recheck', 'pauseAll', 'resumeAll', 'delete',
   'setIncludedFiles', 'setFilePriorities', 'removeFiles', 'resolveFiles', 'setHealth', 'scanFileHealth',
@@ -164,7 +183,7 @@ const USER_ACTION_METHODS: readonly string[] = [
   'runFeedCheckNow',
 ];
 export const READ_METHODS: readonly string[] = [
-  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
+  'shutdown', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'getYouTubeInfo', 'getYtDlpRuntime', 'getYtDlpRuntimePackages', 'prepareYtDlpRuntimePackages', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
   'shareExportedTorrent', 'getFreeSpace', 'applyConfig', 'getEffectiveConfig', 'exportDebugLog', 'shareDebugLog', 'getPieceBitfield', 'streamUrl',
   'version', 'pickDownloadFolder', 'pickFolder', 'getPlaybackSupport', 'getStorageStatus', 'openFile', 'shareFile',
   'openFolder', 'openDownloadFolder', 'openDownload', 'shareDownload', 'getActiveBlocks', 'getNetworkState',
@@ -663,15 +682,38 @@ export class MaglevEngineBridge implements MaglevEngineApi {
   public getYouTubeInfo(url: string): Promise<EngineResult<YouTubeInfo>> {
     return this.route('getYouTubeInfo', url);
   }
+  public getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>> {
+    return this.route('getYtDlpRuntime');
+  }
+  public getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>> {
+    return this.route('getYtDlpRuntimePackages');
+  }
+
+  public prepareYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages & { preparedPackages: string[]; requiredPackagesPrepared: boolean; executionReady: boolean; message: string }>> {
+    return this.route('prepareYtDlpRuntimePackages');
+  }
+  public updateYtDlpRuntime(channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>> {
+    return this.route('updateYtDlpRuntime', channel);
+  }
   public addYouTubeDownload(url: string, formatId: string, playerClient: string, formatKind: 'video' | 'audio', audioBitrateKbps?: number | null, outputContainer = 'original'): Promise<EngineResult<{ id: string }>> {
     return this.route('addYouTubeDownload', url, formatId, playerClient, formatKind, audioBitrateKbps ?? null, outputContainer);
   }
   public async enterBrowserPictureInPicture(aspectRatio: number): Promise<EngineResult> {
-    if (Platform.OS !== 'android' || !PictureInPictureModule?.enterBrowserPictureInPicture) {
+    if (Platform.OS !== 'android') {
       return { ok: false, code: 'UNSUPPORTED', message: 'Picture-in-picture is available on Android only.' };
     }
+    // Prefer the auxiliary module, but fall back to MaglevEngine when Expo fails to register
+    // the optional module in a generated APK.
+    const pip = PictureInPictureModule?.enterBrowserPictureInPicture
+      ? PictureInPictureModule
+      : NativeModule?.enterBrowserPictureInPicture
+        ? NativeModule
+        : null;
+    if (!pip) {
+      return { ok: false, code: 'UNSUPPORTED', message: 'PiP native support is not linked in this APK. Rebuild the Android app.' };
+    }
     try {
-      return await PictureInPictureModule.enterBrowserPictureInPicture(aspectRatio);
+      return await pip.enterBrowserPictureInPicture(aspectRatio);
     } catch (e: any) {
       return { ok: false, code: 'INTERNAL', message: String(e?.message ?? e) };
     }
@@ -806,6 +848,32 @@ export class MaglevEngineBridge implements MaglevEngineApi {
   }
   // ---- subtitles (NATIVE_CONTRACT 36.6) -------------------------------------------
   // Unlike the calls above these reject with an Error whose `code` is a SubtitleErrorCode.
+
+  /**
+   * Runs a provider HTTP request through app-local WireGuard when enabled.
+   * The method is deliberately callable without starting the torrent/download engine.
+   */
+  public fetchAppHttp(url: string, options: AppHttpFetchOptions = {}): Promise<EngineResult<AppHttpFetchResponse>> {
+    if (!NativeModule) {
+      if (Platform.OS === 'android' && !SIMULATOR_ALLOWED) {
+        return Promise.resolve({ ok: false, code: 'ENGINE_UNAVAILABLE', message: 'Secure app HTTP routing is unavailable.' });
+      }
+      return Promise.resolve({ ok: true, routed: false });
+    }
+    if (typeof NativeModule.fetchAppHttp !== 'function') {
+      return Promise.resolve({ ok: false, code: 'UNSUPPORTED', message: 'Secure app HTTP routing is unavailable in this native build.' });
+    }
+    return this.callNative<EngineResult<AppHttpFetchResponse>>(
+      'fetchAppHttp',
+      url,
+      options.method ?? 'GET',
+      options.headers ?? {},
+      options.body ?? null,
+      options.includeWebViewCookies ?? false,
+      options.maxBytes ?? 32 * 1024 * 1024,
+      options.timeoutMs ?? 25000,
+    );
+  }
 
   private async subtitleCall<T>(method: 'subtitleHash' | 'saveSubtitle' | 'unzipSubtitles', ...args: unknown[]): Promise<T> {
     if (NativeModule) {

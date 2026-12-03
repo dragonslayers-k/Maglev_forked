@@ -6,6 +6,7 @@ import android.util.Log
 import android.webkit.WebSettings
 import com.maglev.engine.EngineHost
 import com.maglev.engine.browser.YouTubeUrl
+import com.maglev.engine.network.NetworkRouteProvider
 import com.maglev.engine.service.BackgroundStart
 import com.maglev.engine.service.MaglevTorrentService
 import com.maglev.engine.share.QuickShareAdd
@@ -19,11 +20,12 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * YouTube extraction adapter. NewPipe supplies PO-token-enabled adaptive formats; yt-dlp remains fallback.
+ * YouTube extraction adapter. yt-dlp is primary; NewPipe supplies PO-token-enabled adaptive formats as secondary fallback.
  * Direct files and DASH playlists are handed to Maglev's own transfer/stream engine.
  */
 object YoutubeDownload {
     private const val TAG = "MaglevYouTube"
+    private const val YTDLP_WRAPPER_VERSION = "0.18.1"
     private val formatIdPattern = Regex("^[A-Za-z0-9._-]{1,64}$")
     private val PLAYER_CLIENTS = listOf("android_vr", "web_safari", "web_embedded")
 
@@ -50,6 +52,70 @@ object YoutubeDownload {
             field.isAccessible = true
             field.set(ytdlp, File(app.applicationInfo.nativeLibraryDir))
         }.onFailure { Log.w(TAG, "Unable to reset missing bundled FFmpeg path", it) }
+    }
+
+    /** NewPipe is a secondary fallback; partial results are useful when yt-dlp missed one media kind. */
+    private fun newPipeFallback(context: Context, link: YouTubeUrl.VideoLink, sourceUrl: String): Map<String, Any?>? {
+        val info = runCatching { NewPipeYoutube.get(context.applicationContext, sourceUrl) }.getOrNull() ?: return null
+        val formats = NewPipeYoutube.formats(info)
+        if (formats.isEmpty()) return null
+        return linkedMapOf(
+            "ok" to true,
+            "videoId" to link.videoId,
+            "title" to info.name,
+            "uploader" to info.uploaderName,
+            "extractor" to "NewPipe",
+            "duration" to info.duration,
+            "thumbnail" to ("https://i.ytimg.com/vi/" + link.videoId + "/hqdefault.jpg"),
+            "formats" to formats,
+        )
+    }
+
+    /** Read-only status query. It deliberately performs no network update. */
+    @Synchronized
+    fun runtimeStatus(context: Context): Map<String, Any?> = try {
+        val app = context.applicationContext
+        prepareYtDlp(app)
+        linkedMapOf(
+            "ok" to true,
+            "version" to currentYtDlpVersion(app),
+            "wrapperVersion" to YTDLP_WRAPPER_VERSION,
+            "supportedChannels" to listOf("stable"),
+        )
+    } catch (error: Throwable) {
+        rethrowFatal(error)
+        Log.e(TAG, "Failed to read yt-dlp runtime status", error)
+        Json.failure("YTDLP_RUNTIME_UNAVAILABLE", "YouTube 다운로드 런타임 상태를 확인하지 못했습니다.")
+    }
+
+    /**
+     * Explicit yt-dlp binary update. The monitor serializes this with metadata extraction and
+     * add-time URL resolution, so an active extractor is never replaced mid-operation.
+     */
+    @Synchronized
+    fun updateRuntime(context: Context, channelName: String): Map<String, Any?> {
+        // Stable-only policy: reject prerelease channels at the native boundary too.
+        // UI filtering alone is not a security/consistency boundary.
+        val channel = when (channelName.lowercase()) {
+            "stable" -> YoutubeDL.UpdateChannel.STABLE
+            else -> return Json.failure("INVALID_ARGUMENT", "Stable 정식 yt-dlp 업데이트만 허용됩니다.")
+        }
+        return try {
+            val app = context.applicationContext
+            prepareYtDlp(app)
+            val status = YoutubeDL.getInstance().updateYoutubeDL(app, channel)
+            linkedMapOf(
+                "ok" to true,
+                "version" to currentYtDlpVersion(app),
+                "wrapperVersion" to YTDLP_WRAPPER_VERSION,
+                "channel" to channelName.lowercase(),
+                "status" to (status?.name ?: "UNKNOWN"),
+            )
+        } catch (error: Throwable) {
+            rethrowFatal(error)
+            Log.e(TAG, "yt-dlp runtime update failed on channel=" + channelName.lowercase(), error)
+            Json.failure("YTDLP_UPDATE_FAILED", "yt-dlp 업데이트에 실패했습니다. 네트워크와 저장 공간을 확인하세요.")
+        }
     }
 
     private fun currentYtDlpVersion(context: Context): String =
@@ -88,11 +154,14 @@ object YoutubeDownload {
      * YouTube needs an explicit player client. Other yt-dlp-supported HTTP(S) pages use the site's
      * registered extractor. Generic extraction is only invoked by an explicit user action.
      */
-    private fun requestFor(url: String, playerClient: String): YoutubeDLRequest {
+    private fun requestFor(context: Context, url: String, playerClient: String): YoutubeDLRequest {
         val request = YoutubeDLRequest(url).addOption("--no-playlist").addOption("--no-warnings")
         if (playerClient != "generic") {
             request.addOption("--extractor-args", "youtube:player_client=" + playerClient)
         }
+        // If app WireGuard is ON, this either adds its authenticated proxy or throws.
+        // Never let yt-dlp silently connect outside the app-local tunnel.
+        NetworkRouteProvider.ytDlpProxy(context)?.let { request.addOption("--proxy", it) }
         return request
     }
 
@@ -107,6 +176,7 @@ object YoutubeDownload {
         return value
     }
 
+    @Synchronized
     fun info(context: Context, rawUrl: String): Map<String, Any?> {
         val forceYtDlp = runCatching { Uri.parse(rawUrl).getQueryParameter("maglev_ytdlp") == "1" }.getOrDefault(false)
         val link = YouTubeUrl.parse(rawUrl)
@@ -115,24 +185,8 @@ object YoutubeDownload {
         val clients = if (link != null) PLAYER_CLIENTS else listOf("generic")
         return try {
             val app = context.applicationContext
-            if (link != null && !forceYtDlp) {
-                val fastInfo = runCatching { NewPipeYoutube.get(app, sourceUrl) }.getOrNull()
-                if (fastInfo != null) {
-                    val fastFormats = NewPipeYoutube.formats(fastInfo)
-                    if (fastFormats.any { it["kind"] == "video" } && fastFormats.any { it["kind"] == "audio" }) {
-                        return linkedMapOf(
-                            "ok" to true,
-                            "videoId" to link.videoId,
-                            "title" to fastInfo.name,
-                            "uploader" to fastInfo.uploaderName,
-                            "extractor" to "NewPipe",
-                            "duration" to fastInfo.duration,
-                            "thumbnail" to ("https://i.ytimg.com/vi/" + link.videoId + "/hqdefault.jpg"),
-                            "formats" to fastFormats,
-                        )
-                    }
-                }
-            }
+            // yt-dlp is the primary extractor per V3. NewPipe is attempted only if it fails or
+            // cannot expose a usable audio/video format set, unless maglev_ytdlp=1 forces it.
             prepareYtDlp(app)
             var metadata: VideoInfo? = null
             var lastError: Exception? = null
@@ -140,7 +194,7 @@ object YoutubeDownload {
 
             for (client in clients) {
                 try {
-                    val current = YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, client))
+                    val current = YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))
                     if (metadata == null || metadata?.title.isNullOrBlank()) metadata = current
                     val found = (current.formats ?: arrayListOf()).mapNotNull { format -> toFormat(format, client, current.duration) }
                     allFormats.addAll(found)
@@ -166,14 +220,26 @@ object YoutubeDownload {
             }
 
             val video = metadata ?: throw (lastError ?: IllegalStateException("No YouTube metadata"))
-            // Different player clients often expose the same format ID. Keep one row per
-            // format and prefer the client result that includes a known file-size estimate.
-            val unique = allFormats.groupBy { it["formatId"].toString() }.values.mapNotNull { candidates ->
-                candidates.maxWithOrNull(
-                    compareBy<Map<String, Any?>> { (it["size"] as? Number)?.toLong() ?: 0L }
-                        .thenBy { (it["tbr"] as? Number)?.toDouble() ?: 0.0 },
-                )
-            }
+
+            // Keep yt-dlp as the primary provider, but do not let a partial format list hide
+            // a missing media kind. YTDLnis exposes independent audio/video choices; NewPipe
+            // may supplement only the kind the primary extractor did not return.
+            val fallbackResult = if (link != null && !forceYtDlp &&
+                YoutubeFormatFallback.missingKinds(allFormats).isNotEmpty()) {
+                newPipeFallback(context, link, sourceUrl)
+            } else null
+            val fallbackFormats = (fallbackResult?.get("formats") as? List<*>)
+                .orEmpty()
+                .mapNotNull { item ->
+                    val row = item as? Map<*, *> ?: return@mapNotNull null
+                    row.entries.mapNotNull { (key, value) ->
+                        (key as? String)?.let { it to value }
+                    }.toMap()
+                }
+            val supplementalFormats = YoutubeFormatFallback.supplementMissingKinds(allFormats, fallbackFormats)
+            // Format IDs can repeat across player clients. Keep provider identity in the key,
+            // otherwise a web_safari row can silently overwrite an android_vr selection.
+            val unique = YoutubeFormatFallback.deduplicateByProviderAndFormat(allFormats + supplementalFormats)
             val grouped = unique.groupBy { it["kind"] as String }
             // Keep the complete format inventory. The UI already groups equivalent rows;
             // truncating here hid lower resolutions, codecs, and audio bitrates from the user.
@@ -184,6 +250,8 @@ object YoutubeDownload {
                 .sortedByDescending { (it["abr"] as? Number)?.toInt() ?: 0 }
             val choices = videoFormats + audioFormats
             if (choices.isEmpty()) {
+                // The bounded NewPipe supplement was already attempted above; do not repeat
+                // the same network extraction a second time on an empty result.
                 return Json.failure(
                     "YTDLP_NO_FORMAT",
                     "지원 가능한 형식을 찾지 못했습니다. 로그인·세션·사이트 추출기·보호 상태 또는 런타임 요구를 확인하세요.",
@@ -194,13 +262,16 @@ object YoutubeDownload {
                 "videoId" to (link?.videoId ?: (video.id ?: "")),
                 "title" to (video.title ?: if (link != null) "YouTube video" else "웹 동영상"),
                 "uploader" to video.uploader,
-                "extractor" to video.extractor,
+                "extractor" to if (supplementalFormats.isNotEmpty()) "yt-dlp + NewPipe" else video.extractor,
                 "duration" to video.duration,
                 "thumbnail" to video.thumbnail,
                 "formats" to choices,
             )
         } catch (e: Throwable) {
             rethrowFatal(e)
+            if (link != null && !forceYtDlp) {
+                newPipeFallback(context, link, sourceUrl)?.let { return it }
+            }
             val diagnostic = safeDiagnostic(e)
             val version = currentYtDlpVersion(context)
             Log.e(TAG, "yt-dlp metadata extraction failed (yt-dlp=" + version + "): " + diagnostic, e)
@@ -209,6 +280,7 @@ object YoutubeDownload {
         }
     }
 
+    @Synchronized
     fun add(context: Context, rawUrl: String, formatId: String, playerClient: String, formatKind: String, audioBitrateKbps: Double? = null, outputContainer: String = "original"): Map<String, Any?> {
         val link = YouTubeUrl.parse(rawUrl)
         val sourceUrl = link?.canonicalUrl ?: httpMediaUrl(rawUrl)
@@ -236,15 +308,15 @@ object YoutubeDownload {
         return try {
             val app = context.applicationContext
             prepareYtDlp(app)
-            val selected = YoutubeDL.getInstance().getInfo(requestFor(sourceUrl, playerClient))
+            var selected = YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, playerClient))
             val audioOnly = outputKind == "audio"
             val maxAudioKbps = formatId.removePrefix("bestaudio").removePrefix("_").toDoubleOrNull()
-            val availableFormats = selected.formats.orEmpty()
-            val audioFormats = availableFormats.filter { format ->
+            var availableFormats = selected.formats.orEmpty()
+            var audioFormats = availableFormats.filter { format ->
                 !format.acodec.isNullOrBlank() && format.acodec != "none" &&
                     (format.vcodec.isNullOrBlank() || format.vcodec == "none")
             }
-            val requested = if (audioOnly) {
+            var requested = if (audioOnly) {
                 if (!formatId.startsWith("bestaudio")) {
                     audioFormats.firstOrNull { it.formatId == formatId }
                 } else if (maxAudioKbps != null) {
@@ -254,6 +326,38 @@ object YoutubeDownload {
                     audioFormats.maxByOrNull { it.abr }
                 }
             } else availableFormats.firstOrNull { it.formatId == formatId }
+
+            // Metadata is gathered across several player clients, but the preset row used
+            // android_vr unconditionally. That client may not expose the audio-only URL at
+            // add time even when web_safari/web_embedded do. Retry the other clients only
+            // for unresolved bestaudio presets; keep the requested ceiling strict.
+            if (audioOnly && requested == null && formatId.startsWith("bestaudio")) {
+                for (fallbackClient in PLAYER_CLIENTS) {
+                    if (fallbackClient == playerClient) continue
+                    val fallbackInfo = runCatching {
+                        YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, fallbackClient))
+                    }.getOrNull() ?: continue
+                    val fallbackFormats = fallbackInfo.formats.orEmpty()
+                    val fallbackAudio = fallbackFormats.filter { format ->
+                        !format.acodec.isNullOrBlank() && format.acodec != "none" &&
+                            (format.vcodec.isNullOrBlank() || format.vcodec == "none")
+                    }
+                    val fallbackRequested = if (maxAudioKbps != null) {
+                        fallbackAudio.filter { it.abr > 0 && it.abr <= maxAudioKbps }.maxByOrNull { it.abr }
+                    } else {
+                        fallbackAudio.maxByOrNull { it.abr }
+                    }
+                    if (fallbackRequested?.url.isNullOrBlank()) continue
+                    selected = fallbackInfo
+                    availableFormats = fallbackFormats
+                    audioFormats = fallbackAudio
+                    requested = fallbackRequested
+                    Log.i(TAG, "Audio preset resolved with fallback client=" + fallbackClient +
+                        " ceilingKbps=" + (maxAudioKbps?.toInt() ?: 0) +
+                        " selectedKbps=" + fallbackRequested!!.abr)
+                    break
+                }
+            }
             if (audioOnly && requested == null) {
                 return Json.failure(
                     if (maxAudioKbps != null) "YOUTUBE_AUDIO_BITRATE_UNAVAILABLE" else "YOUTUBE_AUDIO_FORMAT_UNRESOLVED",
@@ -266,11 +370,14 @@ object YoutubeDownload {
             }
             // bestaudio must resolve to the requested audio-only format. Never fall back to
             // VideoInfo.url, which can point at a video and violate the user's selection.
+            val requestedDirectUrl = requested?.url?.takeIf { it.isNotBlank() }
+            val manifestUrl = requested?.manifestUrl?.takeIf { it.isNotBlank() }
+                ?: selected.manifestUrl?.takeIf { it.isNotBlank() }
             val directUrl = if (audioOnly) {
-                requested?.url?.takeIf { it.isNotBlank() }
+                requestedDirectUrl ?: manifestUrl
                     ?: return Json.failure("YOUTUBE_AUDIO_URL_MISSING", "오디오 전용 다운로드 주소를 가져오지 못했습니다.")
             } else {
-                requested?.url ?: selected.url ?: requested?.manifestUrl ?: selected.manifestUrl
+                requestedDirectUrl ?: selected.url ?: manifestUrl
                     ?: return Json.failure("YOUTUBE_NO_FORMAT", "선택한 형식의 다운로드 주소를 가져오지 못했습니다.")
             }
             if (!audioOnly && requested != null &&
@@ -279,9 +386,14 @@ object YoutubeDownload {
                 requested.manifestUrl.isNullOrBlank() && selected.manifestUrl.isNullOrBlank()) {
                 return Json.failure("YOUTUBE_VIDEO_AUDIO_UNAVAILABLE", "이 형식은 분리 영상 트랙입니다. 오디오와 병합할 수 있는 DASH 형식이 없습니다.")
             }
-            val manifestUrl = requested?.manifestUrl?.takeIf { it.isNotBlank() }
-                ?: selected.manifestUrl?.takeIf { it.isNotBlank() }
-            val streamUrl = if (audioOnly) null else manifestUrl ?: directUrl.takeIf { isPlaylistUrl(it) }
+            // Direct audio files use the normal Range engine. If the extractor exposes only a
+            // manifest URL, route it through the DASH stream engine and select the exact audio
+            // representation; never treat a manifest as a downloadable audio file.
+            val streamUrl = if (audioOnly) {
+                if (requestedDirectUrl == null) manifestUrl else null
+            } else {
+                manifestUrl ?: directUrl.takeIf { isPlaylistUrl(it) }
+            }
             val mediaUrl = streamUrl ?: directUrl
 
             val rawHeaders = requested?.httpHeaders ?: selected.httpHeaders.orEmpty()
@@ -314,8 +426,18 @@ object YoutubeDownload {
                 "pageUrl" to sourceUrl,
                 // Parallel Range transfer for direct audio/progressive files; DASH/HLS
                 // remains on the stream-specific mux path and does not use this option.
-                "segments" to if (streamUrl == null) 4 else 1,
+                "segments" to if (streamUrl != null) 1 else if (audioOnly) 8 else 4,
             )
+            if (audioOnly) {
+                val transferMode = if (streamUrl != null) "manifest" else "direct"
+                Log.i(TAG, "audio-only transfer selected extractor=yt-dlp client=" + playerClient +
+                    " codec=" + (requested?.acodec ?: "unknown") +
+                    " bitrateKbps=" + (requested?.abr?.toInt() ?: 0) +
+                    " ext=" + sourceExt +
+                    // YoutubeDL Format has no protocol field in this dependency version; avoid a non-compiling probe.
+                    " mode=" + transferMode +
+                    " requestedConnections=" + options["segments"])
+            }
             if (needsPostProcess) options["postprocess"] = linkedMapOf(
                 "kind" to outputKind,
                 "sourceExt" to sourceExt,
@@ -332,13 +454,33 @@ object YoutubeDownload {
                 }
                 val kind = probe["kind"] as? String
                     ?: return Json.failure("YOUTUBE_STREAM_UNSUPPORTED", "스트림 유형을 확인하지 못했습니다.")
-                val variants = (probe["variants"] as? List<*>)?.mapNotNull { it as? Map<*, *> }.orEmpty()
+                val variants: List<Map<String, Any?>> = (probe["variants"] as? List<*>)
+                    ?.mapNotNull { raw ->
+                        (raw as? Map<*, *>)?.entries?.associate { entry ->
+                            entry.key.toString() to entry.value
+                        }
+                    }
+                    .orEmpty()
                 val usable = variants.filter { (it["audio"] as? String) != "none" }
-                val targetHeight = (requested?.height ?: selected.height).takeIf { it > 0 }
-                val variant = if (targetHeight != null) {
-                    usable.minByOrNull { abs(((it["height"] as? Number)?.toInt() ?: 0) - targetHeight) }
+                val variant = if (audioOnly) {
+                    if (kind != "dash") {
+                        return Json.failure(
+                            "YOUTUBE_AUDIO_MANIFEST_UNSUPPORTED",
+                            "오디오 전용 매니페스트는 현재 DASH 형식만 지원합니다. 다른 오디오 형식을 선택하세요.",
+                        )
+                    }
+                    YoutubeFormatFallback.findAudioOnlyDashVariant(variants, requested?.formatId)
+                        ?: return Json.failure(
+                            "YOUTUBE_AUDIO_MANIFEST_FORMAT_MISMATCH",
+                            "선택한 오디오 형식과 DASH 매니페스트의 Representation이 일치하지 않습니다. 다른 오디오 형식을 선택하세요.",
+                        )
                 } else {
-                    usable.maxByOrNull { (it["height"] as? Number)?.toInt() ?: 0 }
+                    val targetHeight = (requested?.height ?: selected.height).takeIf { it > 0 }
+                    if (targetHeight != null) {
+                        usable.minByOrNull { abs(((it["height"] as? Number)?.toInt() ?: 0) - targetHeight) }
+                    } else {
+                        usable.maxByOrNull { (it["height"] as? Number)?.toInt() ?: 0 }
+                    }
                 } ?: return Json.failure("YOUTUBE_STREAM_UNSUPPORTED", "오디오가 포함된 스트림 형식을 찾지 못했습니다.")
                 val variantId = variant["id"] as? String
                     ?: return Json.failure("YOUTUBE_STREAM_UNSUPPORTED", "스트림 품질 ID가 없습니다.")
@@ -362,7 +504,21 @@ object YoutubeDownload {
                 options["stream"] = selection
             }
 
-            EngineHost.addDownload(mediaUrl, options)
+            val queued = EngineHost.addDownload(mediaUrl, options)
+            if (audioOnly) {
+                // Correlate the user-selected audio format with Rust's download_id split diagnostics.
+                // Keep URLs, signed query strings and request headers out of logs.
+                val queuedId = queued["id"]?.toString()
+                if (!queuedId.isNullOrBlank()) {
+                    Log.i(TAG, "audio-only queued id=" + queuedId +
+                        " formatId=" + (requested?.formatId ?: "unknown") +
+                        " codec=" + (requested?.acodec ?: "unknown") +
+                        " bitrateKbps=" + (requested?.abr?.toInt() ?: 0) +
+                        " requestedConnections=" + options["segments"] +
+                        " mode=" + (if (streamUrl != null) "manifest" else "direct"))
+                }
+            }
+            queued
         } catch (e: Exception) {
             val diagnostic = safeDiagnostic(e)
             val version = currentYtDlpVersion(context)

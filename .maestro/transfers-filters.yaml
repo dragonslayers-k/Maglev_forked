@@ -1,7 +1,7 @@
 # The Transfers filter pills and the name filter change what is shown, then reset.
 # Pills: components/FilterPills.tsx and components/transfers/model.ts:9-16. A Chip with a count is labelled "<label>, <count>" (components/ui/Chip.tsx:29).
 # Empty copy: constants/copy.ts empty.transfers.noneInFilter ("No done transfers").
-appId: com.maglev
+appId: com.maglev.plus
 name: transfers-filters
 ---
 - runFlow: subflows/onboard-if-needed.yaml
@@ -13,46 +13,42 @@ name: transfers-filters
 # On CI the torrent finishes within seconds. Tapping "Downloading, 1" races that (the run on 0.30 tapped it, the torrent became
 # Seeding, and the list was empty). Wait until it has settled into Seeding or Done, then tap that pill; those states are stable.
 - extendedWaitUntil:
-    visible: "(Seeding|Done), [1-9][0-9]*"
+    visible: "완료 · 시딩"
     timeout: 120000
-- tapOn: "(Seeding|Done), [1-9][0-9]*"
-# Filter pill with count: components/ui/Chip.tsx:29
-- assertVisible:
-    id: "transfer-card"
+- tapOn: "배포 중, [0-9]+|Seeding, [0-9]+" # Current UI calls completed seeding transfers "Seeding"; no Done filter chip exists.
+- assertVisible: "Sintel, Done .*|Sintel, Seeding .*"
 # Paused always exists and is empty here: empty copy "No paused transfers" (constants/copy.ts empty.transfers.noneInFilter)
-- tapOn: "Paused, [0-9]+"
-- assertVisible: "No paused transfers"
-- assertNotVisible:
-    id: "transfer-card"
-- tapOn: "All, [0-9]+"
-- assertVisible:
-    id: "transfer-card"
+- tapOn: "일시 정지, [0-9]+|Paused, [0-9]+"
+- assertVisible: "일시 정지된 전송 항목이 없습니다|No paused transfers"
+- assertNotVisible: "Sintel, Done .*|Sintel, Seeding .*"
+- tapOn: "전체, [0-9]+|All, [0-9]+"
+- assertVisible: "Sintel, Done .*|Sintel, Seeding .*"
 # Name filter: IconButton "Filter transfers by name" (app/(tabs)/index.tsx:555)
-- tapOn: "Filter transfers by name"
-- tapOn: "Filter by name"
+- tapOn: "전송 이름으로 필터|Filter transfers by name"
+- tapOn: "이름으로 필터|Filter by name"
 # TextInput placeholder: app/(tabs)/index.tsx:570
 - inputText: "zzz-no-such-title"
-- assertVisible: "No matching transfers"
+- assertVisible: "일치하는 전송 항목이 없습니다|No matching transfers"
 # empty.transfers.noMatch.title (constants/copy.ts)
-- tapOn: "Clear filter text"
+- tapOn: "필터 입력 지우기|Clear filter text"
 # IconButton: app/(tabs)/index.tsx:578
 - inputText: "sintel"
 - assertVisible:
     id: "transfer-card"
-- tapOn: "Close filter"
+- tapOn: "필터 닫기|Close filter"
 # Closes the name filter and clears its text: app/(tabs)/index.tsx:555
 - assertVisible:
     id: "transfer-card"
 # Sort: IconButton "Sort transfers" (app/(tabs)/index.tsx:552), sheet title "Sort by" (components/transfers/SortSheet.tsx:20)
-- tapOn: "Sort transfers"
-- assertVisible: "Sort by"
-- tapOn: "Progress"
+- tapOn: "전송 항목 정렬|Sort transfers"
+- assertVisible: "정렬 기준|Sort by"
+- tapOn: "진행률|Progress"
 # Sort label: components/transfers/model.ts:18-27. Choosing a row closes the sheet (SortSheet.tsx:36-39).
 - assertVisible:
     id: "transfer-card"
-- tapOn: "Sort transfers"
-- assertVisible: "Sort by"
-- tapOn: "Date added"
+- tapOn: "전송 항목 정렬|Sort transfers"
+- assertVisible: "정렬 기준|Sort by"
+- tapOn: "추가한 날짜|Date added"
 # Reset to the default sort (utils/prefs/transfers.ts DEFAULT_SORT: added, desc). Its direction is set by the segmented control; desc is the default.
 - assertVisible:
     id: "transfer-card"

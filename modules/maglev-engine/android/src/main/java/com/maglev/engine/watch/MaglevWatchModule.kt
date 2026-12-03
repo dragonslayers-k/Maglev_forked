@@ -31,47 +31,55 @@ class MaglevWatchModule : Module() {
             } else if (activity == null) {
                 promise.resolve(mapOf("ok" to false, "code" to "NOT_READY", "message" to "The app screen is not available."))
             } else if (!MaglevBrowserView.fullscreenVideoActive) {
-                // Inline players (including YouTube mobile Web) do not expose a native custom video
-                // surface until their fullscreen control is invoked. Request that transition from
-                // the active WebView; showFullscreen will enter PiP after measuring the video ratio.
-                activity.runOnUiThread {
-                    MaglevBrowserView.requestFullscreenVideoForPip(requestedAspectRatio) { accepted ->
-                        if (accepted) {
-                            promise.resolve(mapOf("ok" to true, "pending" to true))
+                // The auxiliary MaglevWatch module is the preferred bridge. It must install
+                // WebChrome's actual fullscreen custom video surface before Activity PiP.
+                // Direct Activity PiP on the WebView page can capture a black page surface.
+                MaglevBrowserView.measureActiveVideoForPip { measuredRatio, reason ->
+                    if (measuredRatio == null) {
+                        val code = if (reason == "BAD_RATIO") "BAD_VIDEO_RATIO" else "VIDEO_NOT_FOUND"
+                        val message = if (code == "BAD_VIDEO_RATIO") {
+                            "영상 비율을 확인할 수 없습니다."
                         } else {
-                            promise.resolve(mapOf(
-                                "ok" to false,
-                                "code" to "VIDEO_NOT_FOUND",
-                                "message" to "현재 페이지에서 재생 가능한 동영상을 찾지 못했습니다. 먼저 영상 재생을 시작하세요."
-                            ))
+                            "현재 탭에서 재생 중인 동영상을 찾지 못했습니다. 영상을 재생한 뒤 다시 시도하세요."
+                        }
+                        promise.resolve(mapOf("ok" to false, "code" to code, "message" to message))
+                    } else {
+                        val ratio = measuredRatio.coerceIn(0.42, 2.39)
+                        MaglevBrowserView.requestFullscreenVideoForPip(ratio) { fullscreenReady, fullscreenReason ->
+                            if (!fullscreenReady) {
+                                val code = when (fullscreenReason) {
+                                    "BAD_RATIO" -> "BAD_VIDEO_RATIO"
+                                    "FULLSCREEN_TIMEOUT" -> "FULLSCREEN_TIMEOUT"
+                                    "FULLSCREEN_UNAVAILABLE" -> "FULLSCREEN_UNAVAILABLE"
+                                    else -> "FULLSCREEN_FAILED"
+                                }
+                                val message = when (code) {
+                                    "BAD_VIDEO_RATIO" -> "영상 화면 비율을 확인할 수 없습니다."
+                                    "FULLSCREEN_TIMEOUT" -> "영상 전체 화면 전환이 확인되지 않았습니다. 플레이어의 전체 화면 버튼을 누른 뒤 PiP를 다시 시도하세요."
+                                    "FULLSCREEN_UNAVAILABLE" -> "이 플레이어는 전체 화면 전환을 지원하지 않습니다."
+                                    else -> "실제 영상 화면을 준비하지 못해 PiP를 시작하지 않았습니다."
+                                }
+                                promise.resolve(mapOf("ok" to false, "code" to code, "message" to message))
+                            } else {
+                                // MaglevBrowserView owns the delayed fullscreen-surface PiP transition.
+                                // Resolving here used to race its second Activity PiP call and snapshot black video.
+                                promise.resolve(mapOf("ok" to true))
+                            }
                         }
                     }
                 }
             } else {
-                // Prefer the intrinsic dimensions measured from the active HTML video element.
-                // Fall back to the discovered media ratio only until the WebView measurement arrives.
+                // A fullscreen custom video surface is already installed; entering Activity
+                // PiP now preserves that surface and its intrinsic aspect ratio.
                 val activeRatio = MaglevBrowserView.activeVideoAspectRatio
                 val ratio = if (MaglevBrowserView.activeVideoAspectRatioKnown && activeRatio.isFinite()) {
                     activeRatio.coerceIn(0.42, 2.39)
                 } else if (requestedAspectRatio.isFinite()) {
                     requestedAspectRatio.coerceIn(0.42, 2.39)
                 } else {
-                    (16.0 / 9.0)
+                    16.0 / 9.0
                 }
-                val numerator = (ratio * 1000.0).toInt().coerceAtLeast(1)
-                val params = PictureInPictureParams.Builder()
-                    .setAspectRatio(Rational(numerator, 1000))
-                    .build()
-                // PiP is a Window/Activity operation. Run it on the UI thread and report the
-                // actual platform return value instead of resolving before the transition.
-                activity.runOnUiThread {
-                    try {
-                        val entered = activity.enterPictureInPictureMode(params)
-                        promise.resolve(mapOf("ok" to entered))
-                    } catch (_: Throwable) {
-                        promise.resolve(mapOf("ok" to false, "code" to "INTERNAL", "message" to "Android could not start picture-in-picture."))
-                    }
-                }
+                enterActivityPip(activity, ratio, promise)
             }
         }
 
@@ -91,6 +99,25 @@ class MaglevWatchModule : Module() {
 
         Function("cancel") { watchId: String ->
             context?.let { WatchNotifier.cancel(it, watchId) }
+        }
+    }
+
+    private fun enterActivityPip(activity: Activity, ratio: Double, promise: Promise) {
+        val safeRatio = if (ratio.isFinite()) ratio.coerceIn(0.42, 2.39) else 16.0 / 9.0
+        val numerator = (safeRatio * 1000.0).toInt().coerceAtLeast(1)
+        val params = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(numerator, 1000))
+            .build()
+        activity.runOnUiThread {
+            try {
+                val entered = activity.enterPictureInPictureMode(params)
+                promise.resolve(
+                    if (entered) mapOf("ok" to true)
+                    else mapOf("ok" to false, "code" to "PIP_DENIED", "message" to "Android에서 PiP 전환을 거부했습니다. 영상이 재생 중인지 확인하고 다시 시도하세요.")
+                )
+            } catch (_: Throwable) {
+                promise.resolve(mapOf("ok" to false, "code" to "INTERNAL", "message" to "Android에서 PiP를 시작하지 못했습니다."))
+            }
         }
     }
 

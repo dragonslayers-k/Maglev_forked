@@ -760,6 +760,46 @@ export type EngineStatus =
 export type Unsubscribe = () => void;
 
 /** Exact docs/NATIVE_CONTRACT.md section 6 API. Every method resolves a Result envelope. */
+export type YtDlpUpdateChannel = 'stable' | 'nightly' | 'master';
+
+export interface YtDlpRuntimeStatus {
+  version: string;
+  wrapperVersion: string;
+  supportedChannels: YtDlpUpdateChannel[];
+}
+
+export interface YtDlpRuntimePackages {
+  abi: string;
+  requiredPackagesPrepared?: boolean;
+  executionReady?: boolean;
+  activeExtractor: string;
+  helperPackagesUsed: boolean;
+  packages: Array<{
+    id: string;
+    label: string;
+    packageName: string;
+    executable: string;
+    requiredForParity: boolean;
+    installed: boolean;
+    version: string | null;
+    versionCode: number;
+    abi: string;
+    executablePresent: boolean;
+    payloadPresent: boolean;
+    ready: boolean;
+    payloadExtracted?: boolean;
+    runtimeDirectory?: string | null;
+    error?: string | null;
+  }>;
+}
+
+export interface YtDlpRuntimeUpdate {
+  version: string;
+  wrapperVersion: string;
+  channel: YtDlpUpdateChannel;
+  status: 'DONE' | 'ALREADY_UP_TO_DATE' | 'UNKNOWN';
+}
+
 export interface MaglevEngineApi {
   // Engine
   init(config: NativeConfig): Promise<EngineResult>;
@@ -919,6 +959,15 @@ export interface MaglevEngineApi {
   addDownload(url: string, options: DownloadOptions): Promise<EngineResult<{ id: string }>>;
   /** Extracts public, non-DRM YouTube metadata and progressive video/audio formats via yt-dlp. */
   getYouTubeInfo(url: string): Promise<EngineResult<YouTubeInfo>>;
+  /** Reads the yt-dlp binary version. No network update is performed. */
+  getYtDlpRuntime(): Promise<EngineResult<YtDlpRuntimeStatus>>;
+  /** Read-only inventory of official YTDLnis helper APK packages for the current ABI. */
+  getYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages>>;
+  /** Explicitly extracts already-installed official YTDLnis helper APK payloads into app-private storage. */
+  prepareYtDlpRuntimePackages(): Promise<EngineResult<YtDlpRuntimePackages & { preparedPackages: string[]; requiredPackagesPrepared: boolean; executionReady: boolean; message: string }>>;
+  /** Updates yt-dlp independently of the Maglev APK. */
+  updateYtDlpRuntime(channel: YtDlpUpdateChannel): Promise<EngineResult<YtDlpRuntimeUpdate>>;
+
   /** Adds a selected YouTube format. Optional audio bitrate is a ceiling for separate adaptive audio tracks. */
   addYouTubeDownload(url: string, formatId: string, playerClient: string, formatKind: 'video' | 'audio', audioBitrateKbps?: number | null, outputContainer?: string): Promise<EngineResult<{ id: string }>>;
   /** Requests Android's system picture-in-picture mode for the currently playing browser video. */

@@ -1,8 +1,8 @@
 # Removes every transfer (and its files) left on the Transfers list by an earlier flow that failed before its own cleanup.
 # Flows run in one emulator session, and a leftover Sintel makes the next magnet say "Already in Maglev" (no Download button).
-appId: com.maglev
+appId: com.maglev.plus
 ---
-- tapOn: "Transfers"
+- tapOn: "Transfers|전송"
 - repeat:
     while:
       visible:
@@ -10,7 +10,17 @@ appId: com.maglev
     commands:
       - longPressOn:
           id: "transfer-card"
-      - tapOn: "Delete selected"
-      - tapOn: "Remove and delete files"
-      - tapOn: "Delete files|Delete [0-9.]+ (B|KB|MB|GB|TB)"
+      - tapOn: "선택 항목 삭제|Delete selected"
+      - tapOn: "항목 및 파일 삭제|Remove and delete files"
+      - tapOn: "파일 삭제|[0-9.]+ (B|KB|MB|GB|TB) 삭제|Delete files|Delete [0-9.]+ (B|KB|MB|GB|TB)"
+      - waitForAnimationToEnd
+# Link-download cards use DownloadCard (no transfer-card testID); remove those too after a previous flow fails mid-cleanup.
+- repeat:
+    while:
+      visible: ".*\\.(mp4|mkv|webm|mp3|m4a|zip|pdf), .*"
+    commands:
+      - longPressOn: ".*\\.(mp4|mkv|webm|mp3|m4a|zip|pdf), .*"
+      - tapOn: "선택 항목 삭제|Delete selected"
+      - tapOn: "항목 및 파일 삭제|Remove and delete files"
+      - tapOn: "파일 삭제|[0-9.]+ (B|KB|MB|GB|TB) 삭제|Delete files|Delete [0-9.]+ (B|KB|MB|GB|TB)"
       - waitForAnimationToEnd

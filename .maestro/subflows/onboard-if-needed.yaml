@@ -1,12 +1,12 @@
 # Starts the app (no state clearing) and finishes onboarding only when it is showing.
-appId: com.maglev
+appId: com.maglev.plus
 ---
 - launchApp
 - runFlow:
     file: wait-for-app.yaml
     env:
-      TEXT: "Get started|Transfers"
+      TEXT: "시작하기|Get started|전송|Transfers"
 - runFlow:
     when:
-      visible: "Get started"
+      visible: "시작하기|Get started"
     file: onboarding-steps.yaml

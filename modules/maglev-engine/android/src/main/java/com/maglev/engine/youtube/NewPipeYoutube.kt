@@ -3,6 +3,7 @@ package com.maglev.engine.youtube
 import android.content.Context
 import android.webkit.CookieManager
 import com.maglev.engine.EngineHost
+import com.maglev.engine.network.NetworkRouteProvider
 import com.maglev.engine.storage.StorageManager
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
@@ -19,7 +20,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
- * Fast YouTube format extraction through NewPipe, following YTDLnis's NewPipe data path.
+ * Secondary YouTube extraction fallback through NewPipe, following YTDLnis's provider data path.
  * Adaptive DASH tracks are handed to Maglev's existing stream downloader and MediaMuxer.
  */
 object NewPipeYoutube {
@@ -29,8 +30,11 @@ object NewPipeYoutube {
     @Volatile private var initialized = false
     private val cache = ConcurrentHashMap<String, Pair<Long, StreamInfo>>()
 
-    private class HttpDownloader : Downloader() {
-        private val client = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).build()
+    private class HttpDownloader(context: Context) : Downloader() {
+        private val client = NetworkRouteProvider.applyTo(
+            OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS),
+            context.applicationContext,
+        ).build()
 
         override fun execute(request: Request): Response {
             val data = request.dataToSend()?.toRequestBody()
@@ -64,7 +68,7 @@ object NewPipeYoutube {
         if (initialized) return
         synchronized(lock) {
             if (initialized) return
-            NewPipe.init(HttpDownloader())
+            NewPipe.init(HttpDownloader(context.applicationContext))
             YoutubeStreamExtractor.setPoTokenProvider(com.maglev.engine.youtube.potoken.NewPipePoTokenGenerator(context))
             initialized = true
         }
@@ -177,8 +181,8 @@ object NewPipeYoutube {
                 "name" to sourceName,
                 "headers" to mapOf("User-Agent" to USER_AGENT, "Referer" to url),
                 "pageUrl" to url,
-                // Native Range transfer uses four bounded parts after a 206/validator probe.
-                "segments" to 4,
+                // Use the engine's maximum eight bounded Range parts after a 206/validator probe; invalid Range falls back safely.
+                "segments" to 8,
             )
             addPostProcess(options, "audio", sourceExt, targetExt, outputName, needsPostProcess, audioBitrateKbps)
             return EngineHost.addDownload(stream.content, options)

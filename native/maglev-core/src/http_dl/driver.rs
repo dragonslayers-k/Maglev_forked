@@ -74,6 +74,25 @@ const STALLED_COPY: &str = "The server stopped sending data. Try again later.";
 const LOCAL_REDIRECT_COPY: &str = "A redirect tried to send Maglev to a device on your network, so it stopped.";
 const LAN_ADDRESS_COPY: &str = "This address points to a device on your network.";
 
+/// Coarse host class only: never log a URL or its signed query.
+pub(super) fn diagnostic_host_class(raw_host: &str) -> &'static str {
+    let host = raw_host.trim_end_matches('.').to_ascii_lowercase();
+    if host == "youtube.com" || host.ends_with(".youtube.com") || host == "youtu.be" { "youtube" }
+    else if host == "googlevideo.com" || host.ends_with(".googlevideo.com") { "googlevideo" }
+    else { "other" }
+}
+#[cfg(test)]
+mod diagnostic_host_class_tests {
+    use super::diagnostic_host_class;
+    #[test]
+    fn only_coarse_classes_are_returned() {
+        assert_eq!(diagnostic_host_class("www.youtube.com"), "youtube");
+        assert_eq!(diagnostic_host_class("r4---sn-a5mekn.googlevideo.com"), "googlevideo");
+        assert_eq!(diagnostic_host_class("youtu.be"), "youtube");
+        assert_eq!(diagnostic_host_class("cdn.example.net"), "other");
+    }
+}
+
 /// HLS and DASH downloads (contract section 24.8): probe, transfer, join and refresh live in this child module.
 mod stream_run;
 /// Several connections for one link download (contract section 17, Segments).
@@ -2270,6 +2289,19 @@ impl Downloads {
         let (folder, typed_host) = self
             .update(&id, |r, _| (PathBuf::from(&r.folder), host_of(&r.url)))
             .unwrap_or_default();
+        let (requested_connections, transfer_size, range_probe_ok, resumable, validator_present, split_disabled, per_download_limit_bps) =
+            self.update(&id, |r, _| (
+                r.segments, r.size, r.parts_ok, r.resumable,
+                r.validator.as_deref().is_some_and(|v| !v.trim().is_empty()), r.split_off, r.down_limit_bps,
+            )).unwrap_or_default();
+        let proxy_configured = self.proxy.lock().is_some();
+        tracing::info!(
+            download_id = %id, host_class = diagnostic_host_class(&typed_host), proxy_configured,
+            requested_connections, size_known = transfer_size.is_some(), size_bytes = transfer_size.unwrap_or(0),
+            range_probe_ok, resumable, validator_present, split_disabled, per_download_limit_bps,
+            global_limit_bps = self.global_down_bps().map(|v| u64::from(v.get())).unwrap_or(0),
+            "HTTP download transfer prepared"
+        );
         // One stall window for the whole transfer, across reconnects (contract 17.w).
         let mut clock = StallClock::new(Instant::now());
         loop {
@@ -2294,6 +2326,12 @@ impl Downloads {
             };
             let status = resp.status().as_u16();
             let headers = read_headers(resp.headers());
+            tracing::info!(
+                download_id = %id, host_class = diagnostic_host_class(&typed_host), proxy_configured,
+                http_status = status, range_requested = ranged, resume_offset_bytes = held,
+                size_known = total.is_some(), size_bytes = total.unwrap_or(0), validator_present = validator.is_some(),
+                "single-connection HTTP response received"
+            );
             match judge_get(status, &headers, held, total, validator.as_deref(), ranged) {
                 Reply::Body { offset, total: learned } => {
                     if offset == 0 {
@@ -2545,7 +2583,12 @@ impl Downloads {
         let mut wb = WriteBuf::new(offset);
         let mut write = |b: &[u8], off: u64| tokio::task::block_in_place(|| write_all_at(file, b, off));
         let started = Instant::now();
+        let response_status = resp.status().as_u16();
         let mut last_report = Instant::now();
+        let mut last_diagnostic = Instant::now();
+        let mut last_diagnostic_received = wb.received();
+        let mut global_limiter_wait_ms = 0u64;
+        let mut per_download_limiter_wait_ms = 0u64;
         let mut last_flush = Instant::now();
         let mut report_pos = wb.received();
         let mut bps_smooth: f64 = 0.0;
@@ -2556,6 +2599,8 @@ impl Downloads {
             Some(x) => x,
             None => return Streamed::Stopped,
         };
+        let host_class = diagnostic_host_class(&host_of(&url));
+        let proxy_configured = self.proxy.lock().is_some();
         let mut side = Sidecar::new(&url, &name, total, validator);
         let side_path = sidecar_path(&folder, &name);
         let mut last_space = Instant::now();
@@ -2570,9 +2615,23 @@ impl Downloads {
                 }
                 Ok(Ok(None)) => {
                     // The end of the body: everything held is written before the caller verifies or renames.
-                    return match wb.flush(&mut write) {
-                        Ok(()) => Streamed::Done(wb.written()),
-                        Err(e) => self.write_failed(id, &e, &mut side, &side_path, file, wb.written(), resumable),
+                    let flush = wb.flush(&mut write);
+                    let pos = wb.written();
+                    return match flush {
+                        Ok(()) => {
+                            let elapsed_ms = started.elapsed().as_millis().max(1) as u64;
+                            let received = wb.received().saturating_sub(offset);
+                            tracing::info!(
+                                download_id = %id, host_class, proxy_configured, http_status = response_status,
+                                received_bytes = received, written_bytes = pos.saturating_sub(offset),
+                                duration_ms = elapsed_ms, average_bps = received.saturating_mul(1000) / elapsed_ms,
+                                size_known = total.is_some(), size_bytes = total.unwrap_or(0),
+                                global_limiter_wait_ms, per_download_limiter_wait_ms,
+                                "single-connection transfer body complete"
+                            );
+                            Streamed::Done(pos)
+                        }
+                        Err(e) => self.write_failed(id, &e, &mut side, &side_path, file, pos, resumable),
                     };
                 }
                 Ok(Err(_)) => {
@@ -2616,7 +2675,9 @@ impl Downloads {
                     left -= n;
                 }
                 // Our own limiter's queue is not the server's stall.
-                clock.excuse(waiting_since.elapsed(), Instant::now());
+                let waited = waiting_since.elapsed();
+                global_limiter_wait_ms = global_limiter_wait_ms.saturating_add(waited.as_millis() as u64);
+                clock.excuse(waited, Instant::now());
             }
             // More bytes than the probe promised: the file changed. Nothing is finished from this.
             if overruns(wb.received(), chunk.len() as u64, total) {
@@ -2677,6 +2738,24 @@ impl Downloads {
                 if alive != Some(true) {
                     return Streamed::Stopped;
                 }
+                if last_diagnostic.elapsed() >= Duration::from_secs(5) {
+                    let elapsed_ms = last_diagnostic.elapsed().as_millis().max(1) as u64;
+                    let received = wb.received();
+                    let interval_bytes = received.saturating_sub(last_diagnostic_received);
+                    tracing::info!(
+                        download_id = %id, host_class, proxy_configured, http_status = response_status,
+                        interval_bps = interval_bytes.saturating_mul(1000) / elapsed_ms,
+                        received_bytes = received.saturating_sub(offset), written_bytes = pos.saturating_sub(offset),
+                        size_known = total.is_some(), size_bytes = total.unwrap_or(0),
+                        global_limit_bps = self.global_down_bps().map(|v| u64::from(v.get())).unwrap_or(0),
+                        per_download_limit_bps = limit, global_limiter_wait_ms, per_download_limiter_wait_ms,
+                        "single-connection throughput sample"
+                    );
+                    last_diagnostic = Instant::now();
+                    last_diagnostic_received = received;
+                    global_limiter_wait_ms = 0;
+                    per_download_limiter_wait_ms = 0;
+                }
             }
             if last_flush.elapsed() >= SIDECAR_FLUSH {
                 last_flush = Instant::now();
@@ -2690,6 +2769,7 @@ impl Downloads {
                 if !wait.is_zero() {
                     let slept = wait.min(Duration::from_secs(2));
                     tokio::time::sleep(slept).await;
+                    per_download_limiter_wait_ms = per_download_limiter_wait_ms.saturating_add(slept.as_millis() as u64);
                     clock.excuse(slept, Instant::now());
                 }
             }

@@ -1,23 +1,23 @@
-# Copy: constants/copy.ts (onboarding), buttons: app/onboarding.tsx
-appId: com.maglev
+# Button labels are localized by constants/korean.ts even when emulator locale is en-US.
+appId: com.maglev.plus
 ---
-- tapOn: "Get started"
+- tapOn: "시작하기|Get started"
 - extendedWaitUntil:
-    visible: "Know when it is done"
-    timeout: 10000
-- tapOn: "Not now"
-- extendedWaitUntil:
-    visible: "Download folder"
-    timeout: 10000
-- tapOn: "Skip"
-- extendedWaitUntil:
-    visible: "Keep running"
-    timeout: 10000
-- tapOn: "Skip"
-- extendedWaitUntil:
-    visible: "Download on mobile data\\?"
-    timeout: 10000
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "Transfers"
+    visible: "다운로드 완료 알림"
     timeout: 20000
+- tapOn: "나중에"
+- extendedWaitUntil:
+    visible: "다운로드 폴더"
+    timeout: 20000
+- tapOn: "건너뛰기"
+- extendedWaitUntil:
+    visible: "백그라운드 실행 유지"
+    timeout: 20000
+- tapOn: "건너뛰기"
+- extendedWaitUntil:
+    visible: "모바일 데이터로 다운로드할까요?"
+    timeout: 20000
+- tapOn: "계속"
+- extendedWaitUntil:
+    visible: "전송"
+    timeout: 30000

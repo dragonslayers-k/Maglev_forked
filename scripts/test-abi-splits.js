@@ -1,4 +1,6 @@
 const assert = require('assert');
+const fs = require('node:fs');
+const path = require('node:path');
 const { applyAbiSplits, applyArchitectures } = require('../plugins/withAbiSplits');
 
 const sample = `apply plugin: "com.android.application"
@@ -74,9 +76,20 @@ for (const job of ['needs.rust-android.result == \'success\'', 'needs.rust-test.
   assert(apkJob.includes(job), `APK build gate missing ${job}`);
 }
 const kotlinTests = apkJob.indexOf('Kotlin unit tests (schedule, feed rules, restart policy)');
-const uploadApks = apkJob.indexOf('- name: Upload APKs');
+const emulatorRun = apkJob.indexOf('- name: Install x86_64 APK and run blocking emulator E2E');
+const emulatorEvidence = apkJob.indexOf('- name: Upload emulator evidence');
+const uploadApks = apkJob.indexOf('- name: Upload user-facing ARM64 APK (only after emulator E2E passes)');
 const uploadApkset = apkJob.indexOf('- name: Upload APK set');
-assert(kotlinTests >= 0 && uploadApks > kotlinTests, 'APK artifact must upload only after Kotlin unit tests');
+assert(kotlinTests >= 0 && emulatorRun > kotlinTests, 'emulator install must run after Kotlin unit tests');
+assert(emulatorEvidence > emulatorRun && uploadApks > emulatorEvidence, 'user APK must upload only after blocking emulator E2E and evidence collection');
 assert(kotlinTests >= 0 && uploadApkset > kotlinTests, 'APK set must upload only after Kotlin unit tests');
+assert(ci.includes("abis: 'arm64-v8a,x86_64'"), 'native Rust must build the emulator ABI');
+assert(ci.includes("MAGLEV_ABIS: 'arm64-v8a,x86_64'"), 'Android APK build must include emulator ABI');
+assert(apkJob.includes('arch: x86_64'), 'blocking emulator must use x86_64');
+const e2eScriptPath = '.github/scripts/emulator-e2e.sh';
+const e2eScript = fs.readFileSync(path.join(__dirname, '..', e2eScriptPath), 'utf8');
+assert(apkJob.includes(`bash ${e2eScriptPath}`), 'blocking emulator must invoke the bounded E2E script with bash');
+assert(e2eScript.includes('maestro test .maestro/'), 'blocking emulator must run core Maestro flows from the script');
+assert(apkJob.includes('app-arm64-v8a-release.apk'), 'only ARM64 user APK is published');
 
 console.log('test-abi-splits: all assertions passed');

@@ -1,89 +1,89 @@
 # Long torrent names: screenshot the default, then Result name lines 1 and Full name, and restore 2.
-# NEW: depends on result-name-lines change (Settings, Search sources, "Result name lines" chips in
+# NEW: depends on result-name-lines change (Settings, Search sources, "Result name lines|결과 이름 줄 수" chips in
 # app/settings/search-providers.tsx:245; prefs in utils/prefs/search.ts; wrap in components/search/ResultRow.tsx:64).
-appId: com.maglev
+appId: com.maglev.plus
 name: search-title-lines
 ---
 - runFlow: subflows/onboard-if-needed.yaml
-- tapOn: "Search"                                   # from app/(tabs)/_layout.tsx:169
+- tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - tapOn:
-    text: "Search torrents"                         # from app/(tabs)/search.tsx:743
+    id: "search-query"                         # from app/(tabs)/search.tsx:743
 - inputText: "debian"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 90000
 # NEW: depends on result-name-lines change. Start from the default (2 lines) so the first screenshot is the default.
-- tapOn: "Settings"                                 # from app/(tabs)/_layout.tsx:171 (tab title "Settings")
+- tapOn: "Settings|설정"                                 # from app/(tabs)/_layout.tsx:171 (tab title "Settings|설정")
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Search sources"
+      ROW: "검색 사이트|Search sources"
 - extendedWaitUntil:
-    visible: "Search sources"                       # page title (the Settings list is gone, so this is not the row)
+    visible: "검색 사이트|Search sources"                       # page title (the Settings list is gone, so this is not the row)
     timeout: 10000
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (app/settings/search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (app/settings/search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
     text: "2"                                       # NEW: depends on result-name-lines change (chip label, NAME_LINES in search-providers.tsx)
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
-- tapOn: "Search"                                   # from app/(tabs)/_layout.tsx:169
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
+- tapOn: "뒤로 가기|Go back"
+- tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 30000
 - takeScreenshot: search-title-lines-default         # default (2 lines)
 # Change to 1 line.
-- tapOn: "Settings"                                 # from app/(tabs)/_layout.tsx:171
+- tapOn: "Settings|설정"                                 # from app/(tabs)/_layout.tsx:171
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Search sources"
+      ROW: "검색 사이트|Search sources"
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
     text: "1"                                       # NEW: depends on result-name-lines change (NAME_LINES label "1")
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
-- tapOn: "Search"                                   # from app/(tabs)/_layout.tsx:169
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
+- tapOn: "뒤로 가기|Go back"
+- tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 30000
 - takeScreenshot: search-title-lines-1-line
 # Change to Full name.
-- tapOn: "Settings"                                 # from app/(tabs)/_layout.tsx:171
+- tapOn: "Settings|설정"                                 # from app/(tabs)/_layout.tsx:171
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Search sources"
+      ROW: "검색 사이트|Search sources"
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
-    text: "Full name"                               # NEW: depends on result-name-lines change (NAME_LINES label "Full name")
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
-- tapOn: "Search"                                   # from app/(tabs)/_layout.tsx:169
+    text: "Full name|전체 이름"                               # NEW: depends on result-name-lines change (NAME_LINES label "Full name|전체 이름")
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
+- tapOn: "뒤로 가기|Go back"
+- tapOn: "Search|검색"                                   # from app/(tabs)/_layout.tsx:169
 - extendedWaitUntil:
-    visible: "Add .*"                               # from components/search/ResultRow.tsx:109
+    visible: "추가 .*|Add .*"                               # from components/search/ResultRow.tsx:109
     timeout: 30000
 - takeScreenshot: search-title-lines-full-name
 # Restore the default (2 lines).
-- tapOn: "Settings"                                 # from app/(tabs)/_layout.tsx:171
+- tapOn: "Settings|설정"                                 # from app/(tabs)/_layout.tsx:171
 - runFlow:
     file: subflows/open-settings-row.yaml
     env:
-      ROW: "Search sources"
+      ROW: "검색 사이트|Search sources"
 - scrollUntilVisible:
-    element: "Result name lines"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
+    element: "Result name lines|결과 이름 줄 수"                    # NEW: depends on result-name-lines change (search-providers.tsx:245)
     direction: DOWN
     timeout: 20000
 - tapOn:
     text: "2"                                       # NEW: depends on result-name-lines change
-    below: "Result name lines"                      # NEW: depends on result-name-lines change
-- tapOn: "Go back"
+    below: "Result name lines|결과 이름 줄 수"                      # NEW: depends on result-name-lines change
+- tapOn: "뒤로 가기|Go back"

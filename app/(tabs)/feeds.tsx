@@ -280,7 +280,7 @@ export default function FeedsScreen() {
   const sheet = (
     <>
       <NewFeedSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} onSubmit={addFeed} />
-      <Sheet visible={!!removing} onClose={() => setRemoving(null)} title={`Remove ${removing?.name ?? 'feed'}?`} subtitle="이미 추가한 토렌트는 목록에 그대로 남습니다.">
+      <Sheet visible={!!removing} onClose={() => setRemoving(null)} title={`${removing?.name ?? '피드'} 피드를 삭제할까요?`} subtitle="이미 추가한 토렌트는 목록에 그대로 남습니다.">
         <View style={styles.stack}>
           <Button label="피드 삭제" variant="danger" fullWidth onPress={() => removing && removeFeed(removing)} />
           <Button label="취소" variant="ghost" fullWidth onPress={() => setRemoving(null)} />

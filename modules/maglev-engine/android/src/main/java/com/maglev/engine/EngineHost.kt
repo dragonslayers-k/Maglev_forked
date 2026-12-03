@@ -2150,7 +2150,8 @@ object EngineHost {
 
     fun addDownload(url: String, options: Map<String, Any?>): Map<String, Any?> {
         val c = requireCtx()
-        if (c != null && WireGuardController.isEnabled(c)) {
+        val appWireGuardEnabled = c?.let { WireGuardController.isEnabled(it) } == true
+        if (appWireGuardEnabled && c != null) {
             val prepared = WireGuardController.prepareDownload(c)
             if (prepared["ok"] != true) return prepared
             val proxy = prepared["proxy_url"] as? String
@@ -2166,6 +2167,10 @@ object EngineHost {
         val opts = LinkedHashMap(Json.snakeify(cleanOptions) as Map<String, Any?>)
         if (opts["folder"] == null && c != null) opts["folder"] = StorageManager.activeTarget(c).path
         val res = call { NativeCore.nativeAddDownload(url, Json.toJson(opts)) }
+        if (isOk(res)) {
+            val downloadId = res["id"]?.toString() ?: "unknown"
+            Log.i(TAG, "link download queued id=" + downloadId + " appWireGuard=" + appWireGuardEnabled)
+        }
         if (isOk(res) && c != null && postProcess != null) {
             val id = res["id"] as? String
             if (!id.isNullOrBlank()) {

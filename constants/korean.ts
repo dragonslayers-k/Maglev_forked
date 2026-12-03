@@ -769,6 +769,56 @@ const KO_UI: Record<string, string> = {
   "Same as last week so far": "지난주 같은 기간과 동일",
   "Same as the week before": "지난주와 동일",
 
+
+  // Korean coverage for UI selectors audited from the CI emulator hierarchy.
+
+  'New': '새 항목',
+  'Added to Transfers.': '다운로드 목록에 추가했습니다.',
+  'Watching': '관심 목록에 추가했습니다',
+  'You already follow this feed.': '이미 구독 중인 피드입니다.',
+  'Delete rule': '규칙 삭제',
+  'No paused transfers': '일시 정지된 전송 항목이 없습니다',
+  'Get started': '시작하기',
+  'Sort:': '정렬:',
+  'Progress': '진행률',
+  'Date added': '추가한 날짜',
+  'Detail section': '상세 섹션',
+  'Adds an Assistant tab': '도우미 탭 추가',
+  'Maglev checks for new copies': 'Maglev+가 새 항목을 확인',
+  'Movies': '영화',
+  'TV': 'TV',
+  'Anime': '애니메이션',
+  'Music': '음악',
+  'Address': '주소',
+  'Saved to': '저장 위치',
+  'Paste the address of an RSS or Atom feed.': 'RSS 또는 Atom 피드 주소를 입력하세요.',
+  'Add feed': '피드 추가',
+  'Feed address': '피드 주소',
+  'Delete selected': '선택 항목 삭제',
+  'Remove (keep files)': '목록에서 삭제 (파일 유지)',
+  'Delete files': '파일 삭제',
+  'Clear the list of found files': '찾은 파일 목록 지우기',
+  'No files found yet': '아직 찾은 파일이 없습니다',
+  'Allow ads on this site': '이 사이트 광고 허용',
+  'Block ads on this site': '이 사이트 광고 차단',
+  'Browser settings': '브라우저 설정',
+  'Type a link': '링크 입력',
+  'Retro': '레트로',
+  'Clean': '깔끔한',
+  'Most shared': '가장 많이 공유',
+  'Newest': '최신순',
+  'Largest': '용량 큰 순',
+  'Name': '이름',
+  'Sort and filter': '정렬 및 필터',
+  'Sort by': '정렬 기준',
+  'New rule': '새 규칙',
+  'Edit rule': '규칙 수정',
+  'Rule name': '규칙 이름',
+  'Words the title must include': '제목에 포함할 단어',
+  'Delete this watch\\?': '관심 항목을 삭제할까요?',
+  'Files ·': '파일 ·',
+  'Files,': '파일,',
+
 };
 
 export function koUiText(value: string | null | undefined): string {
@@ -789,6 +839,30 @@ export function koUiText(value: string | null | undefined): string {
   const pastMonth = /^in (January|February|March|April|May|June|July|August|September|October|November|December)(?: (\\d{4}))?$/.exec(value);
   if (pastMonth) return (pastMonth[2] ? pastMonth[2] + '년 ' : '') + ({ January: '1월', February: '2월', March: '3월', April: '4월', May: '5월', June: '6월', July: '7월', August: '8월', September: '9월', October: '10월', November: '11월', December: '12월' } as Record<string, string>)[pastMonth[1]];
   return value
+    .replace(/^Watching ["“](.+)["”]$/, '$1 관심 목록에 추가했습니다')
+    .replace(/^Added to Transfers\.?$/, '다운로드 목록에 추가했습니다')
+    .replace(/^Done · Seeding(.*)$/, '완료 · 시딩$1')
+    .replace(/^Paused, (\d+)(.*)$/, '일시 정지, $1$2')
+    .replace(/^All, (\d+)(.*)$/, '전체, $1$2')
+    .replace(/^Retro([.· ].*)$/, '레트로$1')
+    .replace(/^Clean([.· ].*)$/, '깔끔한$1')
+    .replace(/^Done · Seeding$/, '완료 · 시딩')
+    .replace(/^Paused, (\d+)$/, '일시 정지, $1')
+    .replace(/^All, (\d+)$/, '전체, $1')
+    .replace(/^(.+), no torrent link$/, '$1, 토렌트 링크 없음')
+    .replace(/^Remove (.+)\?$/, '$1 항목을 삭제할까요?')
+    .replace(/^Delete (.+) and files\?$/, '$1 및 파일을 삭제할까요?')
+    .replace(/^([0-9]+) feeds? · ([0-9]+) new$/, '피드 $1개 · 새 항목 $2개')
+    .replace(/^Pause (.+)$/, '일시 정지 $1')
+    .replace(/^Resume (.+)$/, '재개 $1')
+    .replace(/^Add (.+)$/, '추가 $1')
+    .replace(/^Remove (.+) from the list$/, '$1 목록에서 삭제')
+    .replace(/^Files · (\d+)$/, '파일 · $1')
+    .replace(/^Files, (\d+) found$/, '파일, $1개 찾음')
+    .replace(/^Sort: (Most shared|Newest|Largest|Name)$/, (_m, p) => ({ 'Most shared': '가장 많이 공유', Newest: '최신순', Largest: '용량 큰 순', Name: '이름' } as Record<string, string>)[p])
+    .replace(/^Showing (\d+) of (\d+) results$/, '$2개 중 $1개 결과 표시')
+    .replace(/^([0-9]+) results?$/, '$1개 결과')
+    .replace(/^Remove feed (.+)\?$/, '$1 피드를 삭제할까요?')
     .replace(/\\bThis week\\b/g, '이번 주')
     .replace(/\bLast week\b/g, '지난주')
     .replace(/\bthis week so far\b/g, '이번 주 현재까지')

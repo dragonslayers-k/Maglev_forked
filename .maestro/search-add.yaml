@@ -1,24 +1,22 @@
 # Search for a public-domain title, add the first result, expect it in Transfers.
-appId: com.maglev
+appId: com.maglev.plus
 name: search-add
 ---
 - runFlow: subflows/onboard-if-needed.yaml
 - runFlow: subflows/clear-leftovers.yaml
-- tapOn: "Search"
+- tapOn: "검색|Search"
 - tapOn:
-    text: "Search torrents"
+    id: "search-query"
 - inputText: "Sintel"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Add .*"
+    visible: "추가 .*|Add .*"
     timeout: 90000
 - tapOn:
-    text: "Add .*"
+    text: "추가 .*|Add .*"
     index: 0
-- extendedWaitUntil:
-    visible: "Added to Transfers"
-    timeout: 60000
-- tapOn: "Transfers"
+- tapOn: "전송|Transfers"
+# The add action may expose a persistent "added" result rather than a toast; assert the transfer card after navigating instead.
 - extendedWaitUntil:
     visible:
       id: "transfer-card"

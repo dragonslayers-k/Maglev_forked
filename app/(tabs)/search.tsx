@@ -796,6 +796,7 @@ export default function SearchScreen() {
                   variant="ghost"
                   onPress={watchThisSearch}
                   accessibilityLabel={watchCopy.watchHint}
+                  testID="search-watch"
                 />
                 {hasResults ? (
                   <Button
@@ -805,6 +806,7 @@ export default function SearchScreen() {
                     buttonRef={sortBtnRef}
                     onPress={() => setSortOpen(true)}
                     accessibilityLabel={`Sort: ${SORT_LABEL[prefs.sort]}`}
+                    testID="search-sort"
                   />
                 ) : null}
               </View>
@@ -859,6 +861,7 @@ export default function SearchScreen() {
           autoCorrect={false}
           returnKeyType="search"
           accessibilityLabel="Search torrents"
+          testID="search-query"
           ref={inputRef}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

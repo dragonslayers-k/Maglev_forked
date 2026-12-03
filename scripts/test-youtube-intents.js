@@ -44,10 +44,17 @@ async function main() {
   assert.match(browser, /pathname: '\/youtube-download'/, 'browser paste must open the dedicated downloader screen');
 
   const youtubeAdapter = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/YoutubeDownload.kt'), 'utf8');
+  const fallbackHelper = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/YoutubeFormatFallback.kt'), 'utf8');
+  assert.ok(fallbackHelper.includes('fun missingKinds') && fallbackHelper.includes('fun supplementMissingKinds') && fallbackHelper.includes('playerClient'), 'the partial fallback merge helper must be present and provider-aware');
   const youtubeScreen = fs.readFileSync(path.join(root, 'app/youtube-download.tsx'), 'utf8');
   const nativeModule = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt'), 'utf8');
   const newPipe = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/NewPipeYoutube.kt'), 'utf8');
   const ytdlGradle = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/build.gradle'), 'utf8');
+  const routeProvider = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/network/NetworkRouteProvider.kt'), 'utf8');
+  assert.ok(routeProvider.includes('WireGuardController.clientProxyUrl') && routeProvider.includes('builder.proxy(route.proxy)') && routeProvider.includes('builder.proxyAuthenticator'), 'shared per-client route provider applies authenticated app WireGuard proxy');
+  assert.ok(youtubeAdapter.includes('NetworkRouteProvider.ytDlpProxy(context)') && youtubeAdapter.includes('request.addOption("--proxy", it)'), 'yt-dlp extraction receives app WireGuard proxy when enabled');
+  assert.ok(newPipe.includes('NetworkRouteProvider.applyTo') && newPipe.includes('HttpDownloader(context.applicationContext)'), 'NewPipe metadata requests use the same app WireGuard route provider');
+
   const poToken = fs.readFileSync(path.join(root, 'modules/maglev-engine/android/src/main/java/com/maglev/engine/youtube/potoken/NewPipePoTokenGenerator.kt'), 'utf8');
   assert.ok(newPipe.includes('info.dashMpdUrl'), 'NewPipe adaptive DASH manifest supplies selectable high-resolution formats');
   assert.ok(newPipe.includes('EngineHost.probeStream') && newPipe.includes('"audioId"'), 'selected video quality must mux a separate audio track in the existing queue');
@@ -55,7 +62,7 @@ async function main() {
   assert.ok(ytdlGradle.includes('NewPipeExtractor:v0.26.5'), 'use the same NewPipe extractor version as YTDLnis');
   assert.ok(poToken.includes('NewPipePoTokenGenerator') && poToken.includes('getWebClientPoToken'), "generate Web PO tokens to avoid YouTube's 360p-only fallback");
 
-  assert.ok(youtubeAdapter.includes('PLAYER_CLIENTS = listOf("android_vr", "web_safari", "web_embedded")'), 'fast NewPipe extraction is primary with two yt-dlp fallbacks');
+  assert.ok(youtubeAdapter.includes('PLAYER_CLIENTS = listOf("android_vr", "web_safari", "web_embedded")'), 'yt-dlp scans the configured YouTube player clients');
   assert.ok(youtubeAdapter.includes('playerClient != "generic"'), 'generic extraction does not force a YouTube player client');
   assert.ok(youtubeAdapter.includes('addOption("--no-warnings")'), 'missing optional FFmpeg must not pollute the user-facing extractor diagnostics');
   assert.ok(youtubeAdapter.includes('httpMediaUrl(rawUrl)'), 'generic extraction validates HTTP(S) page URLs');
@@ -66,7 +73,7 @@ async function main() {
   assert.ok(youtubeAdapter.includes('targetAudioBps') && youtubeAdapter.includes('YOUTUBE_AUDIO_BITRATE_UNAVAILABLE'), 'adaptive video downloads must enforce the selected separate-audio bitrate ceiling');
   assert.ok(youtubeScreen.includes('format.playerClient, format.kind, audioBitrateKbps ?? null, outputContainer'), 'chosen format kind, audio quality and output container must reach native download');
   assert.ok(youtubeAdapter.includes('ytdlp.init(app)') && youtubeAdapter.includes('field.set(ytdlp, File(app.applicationInfo.nativeLibraryDir))'), 'initialize bundled yt-dlp and reset the wrapper ffmpeg path without downloading updates');
-  assert.ok(youtubeAdapter.includes('groupBy { it["formatId"].toString() }'), 'duplicate format IDs from different player clients must collapse to one row');
+  assert.ok(youtubeAdapter.includes('YoutubeFormatFallback.deduplicateByProviderAndFormat(allFormats + supplementalFormats)') && !youtubeAdapter.includes('groupBy { it["formatId"].toString() }'), 'format IDs must retain player-client identity while de-duplicating within each client');
   const formatInventory = youtubeAdapter.slice(youtubeAdapter.indexOf('val videoFormats = grouped["video"]'), youtubeAdapter.indexOf('val choices = videoFormats + audioFormats'));
   assert.ok(formatInventory.length > 0 && !formatInventory.includes('.take('), 'format inventory must not silently hide available video qualities or audio bitrates');
   assert.ok(youtubeAdapter.includes('formatId.startsWith("bestaudio")'), 'yt-dlp fallback still recognizes its bestaudio selector');
@@ -74,9 +81,17 @@ async function main() {
   assert.ok(youtubeAdapter.includes('maxAudioKbps') && youtubeAdapter.includes('audioFormats.filter { it.abr <= maxAudioKbps }.maxByOrNull'), 'audio bitrate presets must enforce a strict ceiling and never silently exceed the selected source bitrate');
   assert.ok(!youtubeAdapter.includes('capped.ifEmpty { audioFormats }'), 'a missing bitrate ceiling must fail visibly instead of selecting a higher bitrate');
 
-  assert.ok(youtubeAdapter.includes('NewPipeYoutube.get(app, sourceUrl)'), 'YouTube metadata uses the fast NewPipe extractor first');
+  const infoMethod = youtubeAdapter.substring(youtubeAdapter.indexOf('fun info('), youtubeAdapter.indexOf('fun add('));
+  const downloadMethod = youtubeAdapter.substring(youtubeAdapter.indexOf('fun add('), youtubeAdapter.indexOf('private fun toFormat('));
+  assert.ok(youtubeAdapter.includes('private fun requestFor(context: Context, url: String, playerClient: String)'), 'yt-dlp request builder requires application Context for per-client WireGuard routing');
+  const ytDlpMetadataCall = infoMethod.indexOf('YoutubeDL.getInstance().getInfo(requestFor(app, sourceUrl, client))');
+  const newPipeFallbackCall = infoMethod.indexOf('newPipeFallback(context, link, sourceUrl)');
+  assert.ok(ytDlpMetadataCall >= 0, 'yt-dlp must perform the primary YouTube metadata extraction through the routed request builder');
+  assert.ok(newPipeFallbackCall > ytDlpMetadataCall, 'NewPipe may run only after the yt-dlp primary extraction path has produced no usable formats or failed');
+  assert.ok(downloadMethod.includes('getInfo(requestFor(app, sourceUrl, playerClient))') && downloadMethod.includes('getInfo(requestFor(app, sourceUrl, fallbackClient))'), 'selected-format and fallback extraction must use the same authenticated app WireGuard route');
+  assert.ok(!downloadMethod.includes('requestFor(sourceUrl,'), 'no stale context-free yt-dlp request may bypass the route provider');
   assert.ok(youtubeAdapter.includes('getQueryParameter("maglev_ytdlp") == "1"') && youtubeAdapter.includes('link != null && !forceYtDlp'), 'on-demand format refresh must bypass NewPipe and force yt-dlp');
-  assert.ok(youtubeAdapter.includes('fastFormats.any { it["kind"] == "audio" }'), 'only return NewPipe primary formats when real audio choices exist');
+  assert.ok(youtubeAdapter.includes('YoutubeFormatFallback.missingKinds(allFormats).isNotEmpty()') && youtubeAdapter.includes('YoutubeFormatFallback.supplementMissingKinds(allFormats, fallbackFormats)') && youtubeAdapter.includes('if (formats.isEmpty()) return null'), 'NewPipe may supplement a missing media kind and partial fallback results are allowed');
   assert.ok(youtubeAdapter.includes('NewPipeYoutube.add(app, sourceUrl, formatId, audioBitrateKbps, outputContainer)'), 'NewPipe format selection and chosen audio bitrate are handled by the native adapter');
   assert.ok(youtubeAdapter.includes('getDeclaredField("ffmpegPath")') && youtubeAdapter.includes('field.set(ytdlp, File(app.applicationInfo.nativeLibraryDir))'), 'reset the wrapper stale FFmpeg path after its unconditional append');
   assert.ok(youtubeAdapter.includes('YOUTUBE_AUDIO_FORMAT_UNRESOLVED'), 'audio-only must fail explicitly when yt-dlp did not resolve an audio-only requested format');
@@ -97,7 +112,7 @@ async function main() {
   assert.ok(nativeModuleSource.includes('Regex("""https?://[^\\s]+""", RegexOption.IGNORE_CASE)'), 'native diagnostics must redact complete URLs including query tokens');
   const screen = fs.readFileSync(path.join(root, 'app/youtube-download.tsx'), 'utf8');
   assert.ok(screen.includes('...[320, 256, 192, 128].map') && screen.includes('formatId: `bestaudio_${kbps}`'), 'audio fallback must expose selectable source bitrate caps');
-  assert.ok(screen.includes('maglev_ytdlp=1') && screen.includes('추가 화질·오디오 형식 조회'), 'slow yt-dlp formats are fetched only on user request, after fast NewPipe results');
+  assert.ok(screen.includes('maglev_ytdlp=1') && screen.includes('추가 화질·오디오 형식 조회'), 'user can explicitly force a complete yt-dlp format refresh');
   assert.ok(youtubeAdapter.includes('val completeSet = hasVideo && hasAudio && maxVideoHeight >= 720') && youtubeAdapter.includes('maxVideoHeight >= 1080 || client == PLAYER_CLIENTS.last()'), 'explicit refresh aggregates clients until a useful video/audio format set is available');
   assert.ok(screen.includes('maglevEngine.getYouTubeInfo'), 'YouTube screen must use the existing native extractor');
   assert.ok(screen.includes('maglevEngine.addYouTubeDownload'), 'selected formats must enter the shared native transfer queue');
@@ -130,6 +145,7 @@ async function main() {
   assert.ok(browserScreen.includes('notices.browser.drm'), 'browser routes DRM detections to the shared refusal notice');
   assert.ok(copy.includes("drm: 'DRM 보호 영상은 저장할 수 없습니다.'"), 'shared copy keeps the explicit DRM refusal in Korean');
   assert.ok(!browserScreen.includes('decryptDrm') && !browserScreen.includes('widevineDecrypt'), 'no DRM decryption adapter is shipped');
+  assert.ok(downloadMethod.includes('audio-only queued id=') && downloadMethod.includes('requestedConnections=') && downloadMethod.includes('formatId='), 'audio-only queue diagnostics must correlate the chosen format and requested connections with native download_id logs without logging URLs or secrets');
   console.log('test-youtube-intents: all assertions passed');
 }
 main().catch((e) => { console.error(e); process.exit(1); });

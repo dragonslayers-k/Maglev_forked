@@ -45,7 +45,7 @@ interface RowSpec {
 const SettingsRow = React.memo(function SettingsRow({ icon, title, value, route }: RowSpec) {
   const router = useRouter();
   const onPress = useCallback(() => router.push(`/settings/${route}` as never), [router, route]);
-  return <ListRow icon={icon} title={title} value={value} onPress={onPress} />;
+  return <ListRow icon={icon} title={title} value={value} onPress={onPress} testID={`settings-row-${route}`} />;
 });
 
 /** Stats row: opens the Stats screen, which lives outside /settings. */
@@ -209,6 +209,7 @@ export default function SettingsIndex() {
   const appRows: RowSpec[] = [
     { icon: 'about', title: '앱 정보', value: APP_VERSION, route: 'about' },
     { icon: 'download', title: '목록 업데이트', value: '광고 차단·검색 사이트 목록', route: 'updates' },
+    { icon: 'download', title: 'YouTube 추출기', value: 'yt-dlp 버전·업데이트', route: 'ytdlp-runtime' },
   ];
 
   // "More below": a fade over the bottom edge until the end is near, and a pill that stays until the end has been reached once (or it is tapped).
