@@ -296,3 +296,37 @@ Current patch:
 - 이 정보로 공식 helper 배포 출처와 package version 후보는 확인했지만, GitHub release metadata의 SHA-256은 APK 파일 해시일 뿐 APK signing certificate fingerprint가 아니다.
 - helper APK 바이너리의 signer를 직접 검증할 수 있는 근거는 아직 확보하지 못했다. YTDLnis main APK README에 게시된 signer 지문을 helper APK 지문으로 대체하지 않는다. 실제 helper APK를 받아 `apksigner verify --print-certs`로 signer를 확인하고, helper package마다 동일한 공식 signer인지 검증한 뒤 pinning 값을 확정해야 한다.
 - 따라서 `signerIdentityVerified=false`, `executionReady=false`, `helperPackagesUsed=false` 유지. helper process execution 및 기존 extractor 교체는 보류한다.
+
+## Actions #1103–#1110 및 helper artifact trust 구현 (2026-12-03)
+
+### Actions 판정
+- #1110 [SUCCESS](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47067331596), 검증 SHA `b07247e20319b5b6fb5a562725ff7277033c3bd1`.
+- JS typecheck/unit/contract/assistant eval, Contract tests, Rust/WireGuard tests, ABI plan, ARM64-v8a/x86_64 native builds, APK build/signature/versionCode checks, Kotlin tests, x86_64 emulator install + Maestro E2E 모두 성공.
+- artifacts: `apks` ID `15705101457` (59,139,167 bytes), `emulator-evidence` ID `15705485866` (2,345,712 bytes), `gradle-profile` ID `15704445328`.
+- #1109 [SUCCESS](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47067200784), SHA `d2e82e1...`. #1110은 후속 HEAD `b07247e...`를 다시 전체 검증.
+- #1103 [FAILURE](https://github.com/dragonslayers-k/Maglev_forked/actions/runs/47054830990): JS/Contract/Rust/ABI/ARM64/x86_64 native jobs는 통과했으나 Kotlin JVM 테스트 335개 중 `YtdlpProcessSupervisorTest` 4개가 호스트 shell 실행 `IOException`으로 실패. 이후 #1108/#1110에서 프로세스 테스트 harness 보정 후 통과.
+- #1104–#1107은 후속 커밋에 의해 대체되어 취소된 run이며, 코드 실패로 계산하지 않는다.
+
+### 새 코드 — 공식 helper APK artifact pinning
+- Commit `d54584bfe08b391f4aedd8bd49b00230a073ce94`: helper APK를 payload 추출하기 전에 설치된 base APK 전체 SHA-256으로 검사한다.
+- Python 3.14.8 arm64-v8a: `073430d0db34333a4a9d6b3e6801c3a00212f1a9632e05182c18165ab1ee1ca4`.
+- Python 3.14.8 x86_64: `2fb33567ea2996c1e7aa83f6fa04353d7758e7731f90103e6d2bbe8695219e15`.
+- FFmpeg 9.0.2 arm64-v8a: `9ddc402add0ca19c17ef562c025215bb3dd022d01f547b75bc3f6379bfd49066`.
+- FFmpeg 9.0.2 x86_64: `41a1432c6cf5d2285b3c185053d70b17a5b9513fa5e9ea231b6a7019538b1d51`.
+- APK artifact SHA pinning은 인증서 signer fingerprint와 다른 검증이다. `signerIdentityVerified`는 계속 false로 둔다. 정확히 pin된 APK 바이트와 package ID/ABI가 일치해야만 payload extraction이 가능하도록 fail-closed 처리했다.
+- pin이 없는 Node.js/Deno/aria2c 및 미지원 ABI는 추출을 거부한다. 새 helper release 채택 시 SHA-256 pin과 테스트를 함께 갱신해야 한다.
+- Extraction marker에 source APK SHA-256을 포함시켜 helper APK가 교체되면 이전 추출 결과를 재사용하지 않는다. status도 현재 APK pin과 marker 일치 여부를 확인한다.
+- 이 구현은 helper APK의 출처·무결성 게이트이며 Python/yt-dlp 실행 기능 자체는 아직 연결하지 않았다.
+
+### 다음 단계
+1. #1111에서 artifact trust tests, Kotlin compile, APK/Emulator path를 검증한다.
+2. 통과 후 공식 ARM64 helper 패키지 설치 상태에서 artifact hash/payload 준비 결과를 확인한다.
+3. Python interpreter `-c` smoke test, `import yt_dlp`, yt-dlp version, metadata/format JSON, FFmpeg version 및 mux smoke test를 실제 Android runtime에서 각각 수행한다.
+4. 성공 시 기존 EngineHost queue에 helper-backed extractor를 연결하고 fallback을 유지한다. 그 다음 YTDLnis UI/UX, captions, MediaSession/PiP, MSE/HLS를 단계별 구현한다.
+
+### 현재 상태 재분류
+- #1110 CI/APK/기본 에뮬레이터 회귀: PASS.
+- Helper APK exact artifact pinning: 코드 반영, #1111 CI 대기.
+- Actual Python/yt-dlp/FFmpeg execution: NOT DONE.
+- YouTube audio/video E2E, captions, MediaSession/PiP, MSE/HLS, Galaxy acceptance: NOT DONE.
+- #1110 APK는 검증 산출물이며 최종 릴리즈가 아니다.

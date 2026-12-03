@@ -39,4 +39,28 @@ class YtdlpRuntimePackageCatalogTest {
         assertTrue(YtdlpRuntimePackageCatalog.requiredSetReady(setOf("python", "ffmpeg")))
         assertTrue(YtdlpRuntimePackageCatalog.requiredSetReady(setOf("python", "ffmpeg", "nodejs")))
     }
+    @Test
+    fun trustsOnlyPinnedOfficialHelperApkArtifactsForSupportedAbis() {
+        assertTrue(YtdlpRuntimeArtifactTrust.isTrusted(
+            "com.deniscerri.ytdl.python", "arm64-v8a",
+            "073430d0db34333a4a9d6b3e6801c3a00212f1a9632e05182c18165ab1ee1ca4",
+        ))
+        assertTrue(YtdlpRuntimeArtifactTrust.isTrusted(
+            "com.deniscerri.ytdl.ffmpeg", "x86_64",
+            "41a1432c6cf5d2285b3c185053d70b17a5b9513fa5e9ea231b6a7019538b1d51",
+        ))
+        assertFalse(YtdlpRuntimeArtifactTrust.isTrusted(
+            "com.deniscerri.ytdl.python", "arm64-v8a", "0".repeat(64),
+        ))
+        assertFalse(YtdlpRuntimeArtifactTrust.isTrusted(
+            "com.deniscerri.ytdl.nodejs", "arm64-v8a", "0".repeat(64),
+        ))
+        assertFalse(YtdlpRuntimeArtifactTrust.isTrusted(
+            "com.deniscerri.ytdl.python", "armeabi-v7a",
+            "073430d0db34333a4a9d6b3e6801c3a00212f1a9632e05182c18165ab1ee1ca4",
+        ))
+        assertFalse(YtdlpRuntimeArtifactTrust.isTrusted(
+            "com.deniscerri.ytdl.python", "arm64-v8a", null,
+        ))
+    }
 }
