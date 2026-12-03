@@ -3,6 +3,7 @@ package com.maglev.engine.youtube
 import android.os.Process as AndroidProcess
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -60,7 +61,7 @@ internal class YtdlpProcessSupervisor(
                         }
                     }
                 }
-            } catch (error: Throwable) {
+            } catch (error: IOException) {
                 readerFailure[0] = error
             }
         }, "ytdlp-helper-output").apply {
